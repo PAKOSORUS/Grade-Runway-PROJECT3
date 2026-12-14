@@ -8,10 +8,10 @@
 // touches Firestore. The grades picked for courses that have none ("expected")
 // stay in this page's memory only.
 import { GRADE_SCALE, simulate, letterOf } from "./simulator.js";
+import { t, onLangChange } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 const $ = (id) => document.getElementById(id);
-const UNVERIFIED = "กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย";
-const UNAVAILABLE = "เชื่อมต่อระบบไม่ได้ ใช้ตัวจำลองไม่ได้ในขณะนี้";
 const MAX_CREDITS = 12;
 
 let call = null;
@@ -29,7 +29,7 @@ function el(tag, text, className) {
 }
 
 const fmt = (n) => (n === null || n === undefined ? "-" : n.toFixed(2));
-const gradeText = (g) => (g === null || g === undefined ? "ยังไม่มีเกรด" : `${letterOf(g)} (${g})`);
+const gradeText = (g) => (g === null || g === undefined ? t("simu.noGrade") : `${letterOf(g)} (${g})`);
 
 function gradeOptions(select, firstLabel) {
   select.replaceChildren();
@@ -50,7 +50,7 @@ function setFormError(text) {
 
 function showUnavailable(on, detail) {
   $("simUnavailable").hidden = !on;
-  $("simUnavailable").textContent = on ? `${UNAVAILABLE}${detail ? ` (${detail})` : ""}` : "";
+  $("simUnavailable").textContent = on ? `${t("simu.unavailable")}${detail ? ` (${detail})` : ""}` : "";
   $("simBody").hidden = on;
 }
 
@@ -59,7 +59,7 @@ function renderResult() {
   const r = simulate({ courses: rows, threshold });
   $("simMean").textContent = fmt(r.mean);
   $("simWeighted").textContent = fmt(r.weightedGpa);
-  $("simThreshold").textContent = r.threshold === null ? "ยังไม่ได้ตั้งเกณฑ์" : fmt(r.threshold);
+  $("simThreshold").textContent = r.threshold === null ? t("simu.noThreshold") : fmt(r.threshold);
   $("simRemaining").textContent = String(r.remainingCount);
 
   const n = r.remainingCount;
@@ -67,30 +67,30 @@ function renderResult() {
   let kind = "ok";
   switch (r.verdict) {
     case "no-courses":
-      text = "ยังไม่มีรายวิชา เพิ่มวิชาด้านบนเพื่อเริ่มจำลอง";
+      text = t("simu.v.noCourses");
       kind = "warn";
       break;
     case "no-threshold":
-      text = "ยังไม่ได้ตั้งเกณฑ์ (ผู้ดูแลระบบยังไม่ได้ตั้งเกณฑ์เกรด) จึงเทียบกับสถานะเสี่ยงไม่ได้";
+      text = t("simu.v.noThreshold");
       kind = "warn";
       break;
     case "safe":
-      text = "เกรดเฉลี่ยไม่ต่ำกว่าเกณฑ์ ไม่เข้าเงื่อนไขเสี่ยง และไม่มีวิชาที่เหลือให้เปลี่ยนแล้ว";
+      text = t("simu.v.safe");
       break;
     case "at-risk":
-      text = "เกรดเฉลี่ยต่ำกว่าเกณฑ์ เข้าเงื่อนไขเสี่ยง และไม่มีวิชาที่เหลือให้เปลี่ยนแล้ว";
+      text = t("simu.v.atRisk");
       kind = "danger";
       break;
     case "safe-regardless":
-      text = `ไม่เสี่ยงอยู่แล้ว แม้วิชาที่เหลือ ${n} วิชาได้ F ทั้งหมด`;
+      text = t("simu.v.safeRegardless", { n });
       break;
     case "can-escape":
-      text = `ต้องได้เกรดเฉลี่ยอย่างน้อย ${fmt(r.required.average)} ในวิชาที่เหลือ ${n} วิชา จึงจะพ้นสถานะเสี่ยง` +
-        (r.required.letter ? ` (เกรดตัวอักษรต่ำสุดที่ถึงคือ ${r.required.letter})` : "");
+      text = t("simu.v.canEscape", { avg: fmt(r.required.average), n }) +
+        (r.required.letter ? t("simu.v.canEscapeLetter", { letter: r.required.letter }) : "");
       kind = "warn";
       break;
     case "cannot-escape":
-      text = `เป็นไปไม่ได้แล้วที่จะพ้นสถานะเสี่ยงในช่วงนี้ แม้ได้ A ทั้ง ${n} วิชาที่เหลือ (ต้องเฉลี่ย ${fmt(r.required.average)} ซึ่งเกิน 4.00)`;
+      text = t("simu.v.cannotEscape", { n, avg: fmt(r.required.average) });
       kind = "danger";
       break;
     default:
@@ -106,7 +106,7 @@ function renderList() {
   const box = $("simCourseList");
   box.replaceChildren();
   if (courses.length === 0) {
-    box.append(el("p", "ยังไม่มีรายวิชาที่บันทึก", "muted"));
+    box.append(el("p", t("simu.noneSaved"), "muted"));
     return;
   }
   for (const c of courses) {
@@ -116,15 +116,15 @@ function renderList() {
     row.setAttribute("data-testid", "sim-course-row");
 
     const head = el("div", undefined, "sim-head");
-    head.append(el("strong", c.name), el("span", `${c.credits} หน่วยกิต`, "muted"), el("span", gradeText(c.grade)));
-    row.append(head, el("div", UNVERIFIED, "note sim-badge"));
+    head.append(el("strong", c.name), el("span", t("simu.credits", { n: c.credits }), "muted"), el("span", gradeText(c.grade)));
+    row.append(head, el("div", t("simu.unverified"), "note sim-badge"));
 
     if (c.grade === null) {
-      const label = el("label", "เกรดที่คาดว่าจะได้ ", "field");
+      const label = el("label", t("simu.expectedGrade"), "field");
       const sel = el("select");
       sel.className = "sim-expected";
       sel.dataset.courseId = c.courseId;
-      gradeOptions(sel, "ยังไม่เลือก");
+      gradeOptions(sel, t("simu.notChosen"));
       if (expected.has(c.courseId)) sel.value = String(expected.get(c.courseId));
       sel.addEventListener("change", () => {
         if (sel.value === "") expected.delete(c.courseId);
@@ -136,15 +136,15 @@ function renderList() {
     }
 
     const actions = el("div", undefined, "sim-actions");
-    const edit = el("button", "แก้ไข");
+    const edit = el("button", t("simu.edit"));
     edit.type = "button";
     edit.className = "sim-edit";
-    edit.setAttribute("aria-label", `แก้ไขวิชา ${c.name}`);
+    edit.setAttribute("aria-label", t("simu.editAria", { name: c.name }));
     edit.addEventListener("click", () => startEdit(c));
-    const del = el("button", "ลบ");
+    const del = el("button", t("simu.delete"));
     del.type = "button";
     del.className = "sim-delete";
-    del.setAttribute("aria-label", `ลบวิชา ${c.name}`);
+    del.setAttribute("aria-label", t("simu.deleteAria", { name: c.name }));
     del.addEventListener("click", () => removeCourse(c));
     actions.append(edit, del);
     row.append(actions);
@@ -155,7 +155,7 @@ function renderList() {
 function resetForm() {
   editingId = null;
   $("simForm").reset();
-  $("simSave").textContent = "เพิ่มวิชา";
+  $("simSave").textContent = t("simu.add");
   $("simCancel").hidden = true;
   setFormError("");
 }
@@ -165,7 +165,7 @@ function startEdit(c) {
   $("simName").value = c.name;
   $("simCredits").value = String(c.credits);
   $("simGrade").value = c.grade === null ? "" : String(c.grade);
-  $("simSave").textContent = "บันทึกการแก้ไข";
+  $("simSave").textContent = t("simu.saveEdit");
   $("simCancel").hidden = false;
   setFormError("");
   $("simName").focus();
@@ -196,10 +196,10 @@ async function saveCourse(e) {
   const creditsText = $("simCredits").value.trim();
   const credits = Number(creditsText);
   const gradeText = $("simGrade").value;
-  if (!name) return setFormError("ต้องระบุชื่อวิชา");
-  if (name.length > 100) return setFormError("ชื่อวิชายาวเกิน 100 ตัวอักษร");
+  if (!name) return setFormError(t("simu.errName"));
+  if (name.length > 100) return setFormError(t("simu.errNameLong"));
   if (creditsText === "" || !Number.isFinite(credits) || credits <= 0 || credits > MAX_CREDITS) {
-    return setFormError(`หน่วยกิตต้องเป็นตัวเลขมากกว่า 0 และไม่เกิน ${MAX_CREDITS}`);
+    return setFormError(t("simu.errCredits", { max: MAX_CREDITS }));
   }
   setFormError("");
   const payload = { name, credits, grade: gradeText === "" ? null : Number(gradeText) };
@@ -211,14 +211,14 @@ async function saveCourse(e) {
     await reload();
   } catch (err) {
     console.error(err);
-    setFormError((err && err.message) || String(err));
+    setFormError(translateBackend((err && err.message) || String(err)));
   } finally {
     $("simSave").disabled = false;
   }
 }
 
 async function removeCourse(c) {
-  if (!window.confirm(`ลบวิชา ${c.name} ใช่หรือไม่`)) return;
+  if (!window.confirm(t("simu.confirmDelete", { name: c.name }))) return;
   try {
     await call.deleteMyCourse({ courseId: c.courseId });
     if (editingId === c.courseId) resetForm();
@@ -226,8 +226,20 @@ async function removeCourse(c) {
     await reload();
   } catch (err) {
     console.error(err);
-    setFormError((err && err.message) || String(err));
+    setFormError(translateBackend((err && err.message) || String(err)));
   }
+}
+
+// Redraw the text that is built here when the language changes (data is not touched).
+function relabel() {
+  const picked = $("simGrade").value;
+  gradeOptions($("simGrade"), t("simu.noGrade"));
+  $("simGrade").value = picked;
+  $("simSave").textContent = editingId ? t("simu.saveEdit") : t("simu.add");
+  if (!$("simBody").hidden) {
+    renderList();
+    renderResult();
+  } else if (!$("simUnavailable").hidden) showUnavailable(true);
 }
 
 // Show the card for students only (roles come from the Backend on every load).
@@ -238,7 +250,8 @@ export async function loadSimulator(callables, roles) {
   $("simCard").hidden = false;
   if (!bound) {
     bound = true;
-    gradeOptions($("simGrade"), "ยังไม่มีเกรด");
+    gradeOptions($("simGrade"), t("simu.noGrade"));
+    onLangChange(relabel);
     $("simForm").addEventListener("submit", saveCourse);
     $("simCancel").addEventListener("click", resetForm);
   }

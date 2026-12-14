@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="adm.title">Grade Runway — ผู้ดูแลระบบ</title>
+  <title data-i18n="adm.title">Grade Runway — Administration</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
@@ -78,7 +78,7 @@
 </head>
 <body>
   <header>
-    <button id="navToggle" class="nav-toggle" type="button" aria-label="เปิด/ปิดเมนู" data-i18n-aria-label="nav.toggle" aria-controls="nav" aria-expanded="false" hidden>
+    <button id="navToggle" class="nav-toggle" type="button" aria-label="Open/close menu" data-i18n-aria-label="nav.toggle" aria-controls="nav" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="brand">
@@ -92,155 +92,152 @@
       <span class="who-divider" aria-hidden="true"></span>
       <span class="who-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
       <span class="who-text"><span id="whoText"></span><span id="whoRole"></span></span>
-      <button id="logout" type="button" data-i18n="auth.logout">ออกจากระบบ</button>
+      <button id="logout" type="button" data-i18n="auth.logout">Sign out</button>
     </div>
   </header>
   <nav id="nav" hidden></nav>
   <main>
-    <h1 data-i18n="adm.h1">ผู้ดูแลระบบ</h1>
+    <h1 data-i18n="adm.h1">Administration</h1>
     <p class="note">
-      <span data-i18n="adm.intro1">จัดการนโยบายระบบ บัญชี และความสัมพันธ์ครู-ผู้เรียน ทุกการแก้ไขผ่าน Backend และมีบันทึกประวัติการเปลี่ยนแปลง</span><br>
-      <span data-i18n="adm.intro2">ต้องเข้าสู่ระบบด้วยบัญชีที่มีบทบาท admin</span>
+      <span data-i18n="adm.intro1">Manage the system policy, accounts and advisor-learner links. Every change goes through the Backend and is recorded in the change history.</span><br>
+      <span data-i18n="adm.intro2">Sign in with an account that has the admin role.</span>
     </p>
-    <p id="mode" data-i18n="common.mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
-    <div id="message" class="info" role="status" data-i18n="common.loading">กำลังโหลด…</div>
+    <p id="mode" data-i18n="common.mode" hidden>Emulator mode: test data and accounts on this machine only, not connected to the real project</p>
+    <div id="message" class="info" role="status" data-i18n="common.loading">Loading…</div>
 
     <div class="pill-tabs" data-tabs></div>
 
     <div id="app" hidden>
-      <section class="card" data-tab="นโยบาย" data-tab-key="tab.admin.policy" aria-labelledby="h-policy">
-        <h2 id="h-policy" data-i18n="adm.policyTitle">นโยบายระบบ</h2>
+      <section class="card" data-tab="Policy" data-tab-key="tab.admin.policy" aria-labelledby="h-policy">
+        <h2 id="h-policy" data-i18n="adm.policyTitle">System policy</h2>
         <form id="policyForm">
           <div class="grid">
-            <label class="field"><span data-i18n="adm.showSender">นโยบายแสดงชื่อผู้ส่งในห้องรวม</span>
-              <select id="showSenderName"><option value="false" data-i18n="adm.hideName">ซ่อนชื่อ</option><option value="true" data-i18n="adm.showName">แสดงชื่อ</option></select>
+            <label class="field"><span data-i18n="adm.showSender">Show sender names in the shared room</span>
+              <select id="showSenderName"><option value="false" data-i18n="adm.hideName">Hide names</option><option value="true" data-i18n="adm.showName">Show names</option></select>
             </label>
-            <label class="field"><span data-i18n="adm.lockMinutes">ระยะเวลาล็อกหมดอายุ (นาที)</span> <input id="lockDurationMinutes" type="number" min="1" step="any" placeholder="ยังไม่กำหนด (ใช้ 15)" data-i18n-placeholder="adm.lockPh"></label>
-            <label class="field"><span data-i18n="adm.syncMinutes">ความถี่รอบซิงก์ (นาที)</span> <input id="syncIntervalMinutes" type="number" min="1" step="any" placeholder="ยังไม่กำหนด" data-i18n-placeholder="adm.notSet"></label>
-            <label class="field"><span data-i18n="adm.maxMissing">เกณฑ์สัดส่วนรายการนำเข้าที่หายสูงสุด (%)</span> <input id="maxMissingImportPercent" type="number" min="0" max="100" step="any" placeholder="ยังไม่กำหนด" data-i18n-placeholder="adm.notSet"></label>
+            <label class="field"><span data-i18n="adm.lockMinutes">Lock expiry (minutes)</span> <input id="lockDurationMinutes" type="number" min="1" step="any" placeholder="Not set (uses 15)" data-i18n-placeholder="adm.lockPh"></label>
+            <label class="field"><span data-i18n="adm.syncMinutes">Sync interval (minutes)</span> <input id="syncIntervalMinutes" type="number" min="1" step="any" placeholder="Not set" data-i18n-placeholder="adm.notSet"></label>
+            <label class="field"><span data-i18n="adm.maxMissing">Maximum share of missing import rows (%)</span> <input id="maxMissingImportPercent" type="number" min="0" max="100" step="any" placeholder="Not set" data-i18n-placeholder="adm.notSet"></label>
           </div>
           <p class="note" id="policyMeta"></p>
-          <div class="actions"><button type="submit" data-i18n="adm.savePolicy">บันทึกนโยบาย</button></div>
+          <div class="actions"><button type="submit" data-i18n="adm.savePolicy">Save policy</button></div>
           <div class="status" id="policyStatus" role="alert"></div>
         </form>
       </section>
 
-      <section class="card" data-tab="threshold" data-tab-key="tab.admin.threshold" aria-labelledby="h-threshold">
-        <h2 id="h-threshold" data-i18n="adm.thresholdTitle">กฎ threshold ความเสี่ยง</h2>
-        <p class="note" data-i18n="adm.thresholdNote">
-          เกรด/เข้าเรียน/ส่งงาน: เสี่ยงเมื่อค่าล่าสุดต่ำกว่าเกณฑ์ (เข้าเรียนและส่งงานเป็น %) ·
-          แนวโน้ม: เสี่ยงเมื่อเกรดลดลงต่อเนื่องตั้งแต่กี่ช่วงเวลาขึ้นไป · ค่าใหม่มีผลกับรอบประเมินถัดไป ผลเก่าไม่เปลี่ยน
-        </p>
+      <section class="card" data-tab="Thresholds" data-tab-key="tab.admin.threshold" aria-labelledby="h-threshold">
+        <h2 id="h-threshold" data-i18n="adm.thresholdTitle">Risk threshold rules</h2>
+        <p class="note" data-i18n="adm.thresholdNote">Grade / attendance / submissions: at risk when the latest value is below the threshold (attendance and submissions are %) · Trend: at risk when the grade has declined for this many periods in a row or more · A new value applies from the next assessment; old results do not change.</p>
         <table id="thresholdTable">
-          <thead><tr><th data-i18n="adm.ruleName">ชื่อกฎ</th><th data-i18n="adm.variable">ตัวแปร</th><th data-i18n="adm.thresholdValue">ค่า threshold</th><th data-i18n="adm.lastEdit">แก้ล่าสุด</th><th></th></tr></thead>
+          <thead><tr><th data-i18n="adm.ruleName">Rule name</th><th data-i18n="adm.variable">Variable</th><th data-i18n="adm.thresholdValue">Threshold</th><th data-i18n="adm.lastEdit">Last changed</th><th></th></tr></thead>
           <tbody id="thresholdBody"></tbody>
         </table>
         <form id="thresholdForm">
           <div class="grid" style="margin-top:12px">
-            <label class="field"><span data-i18n="adm.ruleName">ชื่อกฎ</span> <input id="tName" required></label>
-            <label class="field"><span data-i18n="adm.variable">ตัวแปร</span>
+            <label class="field"><span data-i18n="adm.ruleName">Rule name</span> <input id="tName" required></label>
+            <label class="field"><span data-i18n="adm.variable">Variable</span>
               <select id="tVariable">
-                <option value="grade" data-i18n="adm.var.grade">grade (เกรด)</option>
-                <option value="attendance" data-i18n="adm.var.attendance">attendance (เข้าเรียน %)</option>
-                <option value="assignment" data-i18n="adm.var.assignment">assignment (ส่งงาน %)</option>
-                <option value="trend" data-i18n="adm.var.trend">trend (ช่วงที่ลดลงต่อเนื่อง)</option>
+                <option value="grade" data-i18n="adm.var.grade">grade (GPA)</option>
+                <option value="attendance" data-i18n="adm.var.attendance">attendance (attendance %)</option>
+                <option value="assignment" data-i18n="adm.var.assignment">assignment (submissions %)</option>
+                <option value="trend" data-i18n="adm.var.trend">trend (consecutive declining periods)</option>
               </select>
             </label>
-            <label class="field"><span data-i18n="adm.thresholdValue">ค่า threshold</span> <input id="tValue" type="number" step="any" required></label>
+            <label class="field"><span data-i18n="adm.thresholdValue">Threshold</span> <input id="tValue" type="number" step="any" required></label>
           </div>
           <div class="actions">
-            <button type="submit" data-i18n="adm.addRule">เพิ่มกฎใหม่</button>
-            <button type="button" id="runAssess" class="secondary" data-i18n="adm.runAssess">ประเมินความเสี่ยงตอนนี้</button>
+            <button type="submit" data-i18n="adm.addRule">Add rule</button>
+            <button type="button" id="runAssess" class="secondary" data-i18n="adm.runAssess">Assess risk now</button>
           </div>
           <div class="status" id="thresholdStatus" role="alert"></div>
         </form>
       </section>
 
-      <section class="card" data-tab="นำเข้าข้อมูล" data-tab-key="tab.admin.import" aria-labelledby="h-import">
-        <h2 id="h-import" data-i18n="adm.importTitle">นำเข้าข้อมูลการเรียน</h2>
+      <section class="card" data-tab="Import data" data-tab-key="tab.admin.import" aria-labelledby="h-import">
+        <h2 id="h-import" data-i18n="adm.importTitle">Import learning data</h2>
         <p class="note">
-          <span data-i18n="adm.import1">รูปแบบกลางที่ไม่ผูกกับระบบเดิม (JSON):</span> <code>grades</code>, <code>attendance</code>, <code>assignments</code> <span data-i18n="adm.import2">ครบทั้งสามรายการ ตัวอย่างอยู่ที่</span>
-          <code>functions/scripts/sample-learning-data.json</code> <span data-i18n="adm.import3">ถ้าข้อมูลไม่ครบหรือผิดรูปแบบ รอบนี้ล้มเหลว ข้อมูลเดิมไม่ถูกแตะ และ Admin ทุกคนได้รับแจ้ง ถ้าสำเร็จ ข้อมูลชุดใหม่แทนที่ชุดเดิมทั้งหมดแล้วประเมินความเสี่ยงต่อทันที</span>
+          <span data-i18n="adm.import1">Neutral format, not tied to the existing system (JSON):</span> <code>grades</code>, <code>attendance</code>, <code>assignments</code> <span data-i18n="adm.import2">all three lists are required. An example is at</span>
+          <code>functions/scripts/sample-learning-data.json</code> <span data-i18n="adm.import3">If the data is incomplete or malformed the run fails, the existing data is not touched, and every admin is notified. If it succeeds, the new set replaces the old one completely and risk is assessed right away.</span>
         </p>
         <form id="importForm">
-          <label class="field"><span data-i18n="adm.pickFile">เลือกไฟล์ JSON</span> <input id="importFile" type="file" accept=".json,application/json"></label>
-          <label class="field" style="margin-top:8px"><span data-i18n="adm.pasteJson">หรือวาง JSON ที่นี่</span>
+          <label class="field"><span data-i18n="adm.pickFile">Choose a JSON file</span> <input id="importFile" type="file" accept=".json,application/json"></label>
+          <label class="field" style="margin-top:8px"><span data-i18n="adm.pasteJson">Or paste JSON here</span>
             <textarea id="importText" rows="6" spellcheck="false" style="font-family:monospace;font-size:0.8125rem;padding:8px;border:1px solid var(--color-border);border-radius:4px"></textarea>
           </label>
-          <div class="actions"><button type="submit" data-i18n="adm.importBtn">นำเข้าและประเมินความเสี่ยง</button></div>
+          <div class="actions"><button type="submit" data-i18n="adm.importBtn">Import and assess risk</button></div>
           <div class="status" id="importStatus" role="alert"></div>
         </form>
-        <h2 style="margin-top:16px;font-size:1rem" data-i18n="adm.lastRuns">รอบซิงก์ล่าสุด</h2>
+        <h2 style="margin-top:16px;font-size:1rem" data-i18n="adm.lastRuns">Latest sync runs</h2>
         <table id="runTable">
-          <thead><tr><th data-i18n="adm.startedAt">เริ่มเมื่อ</th><th data-i18n="adm.outcome">ผล</th><th data-i18n="adm.detail">รายละเอียด</th></tr></thead>
+          <thead><tr><th data-i18n="adm.startedAt">Started</th><th data-i18n="adm.outcome">Result</th><th data-i18n="adm.detail">Details</th></tr></thead>
           <tbody id="runBody"></tbody>
         </table>
       </section>
 
-      <section class="card" data-tab="บัญชี" data-tab-key="tab.admin.accounts" aria-labelledby="h-user">
-        <h2 id="h-user" data-i18n="adm.accountsTitle">บัญชีผู้ใช้</h2>
+      <section class="card" data-tab="Accounts" data-tab-key="tab.admin.accounts" aria-labelledby="h-user">
+        <h2 id="h-user" data-i18n="adm.accountsTitle">User accounts</h2>
         <form id="userForm">
           <div class="grid">
-            <label class="field"><span data-i18n="adm.uid">uid (ตรงกับ Firebase Authentication)</span> <input id="uUid" required></label>
-            <label class="field"><span data-i18n="adm.name">ชื่อ</span> <input id="uName"></label>
-            <label class="field"><span data-i18n="adm.email">อีเมล</span> <input id="uEmail" type="email"></label>
-            <label class="field"><span data-i18n="adm.status">สถานะ</span>
-              <select id="uStatus"><option value="" data-i18n="adm.noChange">ไม่เปลี่ยน</option><option value="active">active</option><option value="disabled">disabled</option></select>
+            <label class="field"><span data-i18n="adm.uid">uid (matches Firebase Authentication)</span> <input id="uUid" required></label>
+            <label class="field"><span data-i18n="adm.name">Name</span> <input id="uName"></label>
+            <label class="field"><span data-i18n="adm.email">Email</span> <input id="uEmail" type="email"></label>
+            <label class="field"><span data-i18n="adm.status">Status</span>
+              <select id="uStatus"><option value="" data-i18n="adm.noChange">No change</option><option value="active">active</option><option value="disabled">disabled</option></select>
             </label>
           </div>
           <fieldset class="roles" style="margin-top:12px;border:1px solid var(--color-border);border-radius:4px">
-            <legend data-i18n="adm.rolesLegend">บทบาท (เลือกอย่างน้อยหนึ่งอย่างเมื่อสร้างบัญชีใหม่ หรือเมื่อต้องการเปลี่ยนบทบาท)</legend>
+            <legend data-i18n="adm.rolesLegend">Roles (choose at least one when creating a new account, or when changing roles)</legend>
             <label><input type="checkbox" name="uRole" value="student"> student</label>
             <label><input type="checkbox" name="uRole" value="advisor"> advisor</label>
             <label><input type="checkbox" name="uRole" value="lecturer"> lecturer</label>
             <label><input type="checkbox" name="uRole" value="admin"> admin</label>
           </fieldset>
-          <div class="actions"><button type="submit" data-i18n="adm.saveAccount">บันทึกบัญชี</button></div>
+          <div class="actions"><button type="submit" data-i18n="adm.saveAccount">Save account</button></div>
           <div class="status" id="userStatus" role="alert"></div>
         </form>
       </section>
 
-      <section class="card" data-tab="ความสัมพันธ์ครู-ผู้เรียน" data-tab-key="tab.admin.assignments" aria-labelledby="h-assign">
-        <h2 id="h-assign" data-i18n="adm.assignTitle">ความสัมพันธ์ครู-ผู้เรียน</h2>
+      <section class="card" data-tab="Advisor-learner" data-tab-key="tab.admin.assignments" aria-labelledby="h-assign">
+        <h2 id="h-assign" data-i18n="adm.assignTitle">Advisor-learner links</h2>
         <form id="assignForm">
           <div class="grid">
-            <label class="field"><span data-i18n="adm.learnerUid">uid ผู้เรียน</span> <input id="aLearner" required></label>
-            <label class="field"><span data-i18n="adm.advisorUid">uid ครู (advisor)</span> <input id="aAdvisor"></label>
-            <label class="field"><span data-i18n="adm.transferTo">โอนไปยังครู (uid) — เฉพาะการโอน</span> <input id="aTo"></label>
+            <label class="field"><span data-i18n="adm.learnerUid">Learner uid</span> <input id="aLearner" required></label>
+            <label class="field"><span data-i18n="adm.advisorUid">Advisor uid</span> <input id="aAdvisor"></label>
+            <label class="field"><span data-i18n="adm.transferTo">Transfer to advisor (uid) — transfers only</span> <input id="aTo"></label>
           </div>
           <div class="actions">
-            <button type="button" data-op="assign" data-i18n="adm.assign">กำหนดครู</button>
-            <button type="button" data-op="unassign" class="secondary" data-i18n="adm.unassign">ยุติความสัมพันธ์</button>
-            <button type="button" data-op="transfer" class="secondary" data-i18n="adm.transfer">โอนผู้เรียน (จาก uid ครู ไปยัง uid ปลายทาง)</button>
+            <button type="button" data-op="assign" data-i18n="adm.assign">Assign advisor</button>
+            <button type="button" data-op="unassign" class="secondary" data-i18n="adm.unassign">End link</button>
+            <button type="button" data-op="transfer" class="secondary" data-i18n="adm.transfer">Transfer learner (from the advisor uid to the target uid)</button>
           </div>
           <div class="status" id="assignStatus" role="alert"></div>
         </form>
-        <h3 style="margin:16px 0 8px;font-size:1rem" data-i18n="adm.existing">ความสัมพันธ์ที่มีอยู่</h3>
-        <div><button id="aReload" type="button" class="secondary" data-i18n="adm.reload">โหลดใหม่</button></div>
+        <h3 style="margin:16px 0 8px;font-size:1rem" data-i18n="adm.existing">Existing links</h3>
+        <div><button id="aReload" type="button" class="secondary" data-i18n="adm.reload">Reload</button></div>
         <div class="status" id="assignListStatus" role="alert"></div>
         <table id="assignTable">
-          <thead><tr><th data-i18n="adm.advisor">ครู</th><th data-i18n="adm.learner">ผู้เรียน</th><th data-i18n="adm.statusCol">สถานะ</th><th data-i18n="adm.source">แหล่งที่มา</th><th data-i18n="adm.updated">อัปเดตล่าสุด</th></tr></thead>
+          <thead><tr><th data-i18n="adm.advisor">Advisor</th><th data-i18n="adm.learner">Learner</th><th data-i18n="adm.statusCol">Status</th><th data-i18n="adm.source">Source</th><th data-i18n="adm.updated">Last updated</th></tr></thead>
           <tbody id="assignBody"></tbody>
         </table>
       </section>
 
-      <section class="card" data-tab="ประวัติ" data-tab-key="tab.admin.history" aria-labelledby="h-history">
-        <h2 id="h-history" data-i18n="adm.historyTitle">ประวัติการเปลี่ยนแปลง</h2>
+      <section class="card" data-tab="History" data-tab-key="tab.admin.history" aria-labelledby="h-history">
+        <h2 id="h-history" data-i18n="adm.historyTitle">Change history</h2>
         <div class="grid">
-          <label class="field"><span data-i18n="adm.category">หมวด</span>
+          <label class="field"><span data-i18n="adm.category">Category</span>
             <select id="hCategory">
-              <option value="" data-i18n="adm.all">ทั้งหมด</option>
+              <option value="" data-i18n="adm.all">All</option>
               <option value="systemPolicy">systemPolicy</option>
               <option value="threshold">threshold</option>
               <option value="account">account</option>
               <option value="advisorAssignment">advisorAssignment</option>
             </select>
           </label>
-          <div><button id="hReload" type="button" class="secondary" data-i18n="adm.reload">โหลดใหม่</button></div>
+          <div><button id="hReload" type="button" class="secondary" data-i18n="adm.reload">Reload</button></div>
         </div>
         <div class="status" id="historyStatus" role="alert"></div>
         <table>
-          <thead><tr><th data-i18n="adm.time">เวลา</th><th data-i18n="adm.category">หมวด</th><th data-i18n="adm.action">การกระทำ</th><th data-i18n="adm.target">เป้าหมาย</th><th data-i18n="adm.actor">ผู้ทำ</th><th data-i18n="adm.beforeAfter">ก่อน → หลัง</th></tr></thead>
+          <thead><tr><th data-i18n="adm.time">Time</th><th data-i18n="adm.category">Category</th><th data-i18n="adm.action">Action</th><th data-i18n="adm.target">Target</th><th data-i18n="adm.actor">By</th><th data-i18n="adm.beforeAfter">Before → after</th></tr></thead>
           <tbody id="historyBody"></tbody>
         </table>
       </section>

@@ -26,6 +26,7 @@ import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { loadSimulator } from "./simulator-ui.js";
 import { t, getLang, onLangChange } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
@@ -44,7 +45,7 @@ function showMessage(text, kind) {
   $("message").hidden = !text;
 }
 
-const errorText = (err) => (err && err.message) || String(err);
+const errorText = (err) => translateBackend((err && err.message) || String(err));
 
 function formatTime(iso) {
   if (!iso) return "-";
@@ -112,19 +113,19 @@ function render(s) {
 
     const list = $("findings");
     list.replaceChildren();
-    for (const f of a.findings) list.append(el("li", f.explanation));
+    for (const f of a.findings) list.append(el("li", translateBackend(f.explanation)));
     $("whyCard").hidden = a.findings.length === 0;
   }
 
   const r = s.recommendation;
-  $("advice").textContent = r ? r.text : t("dash.noAdvice");
+  $("advice").textContent = r ? translateBackend(r.text) : t("dash.noAdvice");
   $("adviceNote").textContent = r && r.basic ? t("dash.basicAdvice") : "";
 
   const alerts = $("alerts");
   alerts.replaceChildren();
   for (const n of s.alerts) {
     const row = el("div", undefined, "alert");
-    row.append(el("time", formatTime(n.at)), document.createTextNode(n.reason));
+    row.append(el("time", formatTime(n.at)), document.createTextNode(translateBackend(n.reason)));
     alerts.append(row);
   }
   if (s.alerts.length === 0) alerts.append(el("p", t("dash.noAlerts"), "muted"));
@@ -163,10 +164,10 @@ function renderHistory(rounds) {
     );
     if (r.findings.length) {
       const ul = el("ul");
-      for (const f of r.findings) ul.append(el("li", f.explanation));
+      for (const f of r.findings) ul.append(el("li", translateBackend(f.explanation)));
       body.append(ul);
     }
-    if (r.recommendation) body.append(el("p", r.recommendation.text, "advice"));
+    if (r.recommendation) body.append(el("p", translateBackend(r.recommendation.text), "advice"));
     d.append(body);
     box.append(d);
   }

@@ -24,6 +24,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { goHome } from "../shared/nav.js";
 import { t } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
@@ -46,7 +47,7 @@ const SIGNUP_ERRORS = {
   "auth/weak-password": "login.err.weak",
   "auth/invalid-email": "login.err.email",
 };
-const errorText = (err) => (SIGNUP_ERRORS[err && err.code] ? t(SIGNUP_ERRORS[err && err.code]) : (err && err.message) || String(err));
+const errorText = (err) => (SIGNUP_ERRORS[err && err.code] ? t(SIGNUP_ERRORS[err && err.code]) : translateBackend((err && err.message) || String(err)));
 
 async function main() {
   let config;

@@ -1,4 +1,4 @@
-// Language support (Thai default, English optional). Pure module: no DOM access
+// Language support (English default, Thai optional). Pure module: no DOM access
 // and no imports, so functions/test/i18n.test.js can load it in Node (same idea as
 // roles.js). The DOM side (data-i18n attributes, the EN | TH switch, <html lang>)
 // lives in i18n-dom.js.
@@ -12,7 +12,7 @@
 //  - Text that comes from data (chat messages, course names, user names) is not translated.
 
 export const LANGS = ["th", "en"];
-export const DEFAULT_LANG = "th";
+export const DEFAULT_LANG = "en";
 export const STORAGE_KEY = "gr.lang";
 
 export const DICT = {
@@ -310,6 +310,33 @@ export const DICT = {
     "adm.beforeAfter": "ก่อน → หลัง",
     "adm.noHistory": "ยังไม่มีประวัติ",
     "adm.denied": "ไม่มีสิทธิ์: บัญชีนี้ต้องมีเอกสาร users/{uid} ที่ status เป็น active และมีบทบาท admin",
+    // simulator (dynamic text)
+    "simu.unverified": "กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย",
+    "simu.unavailable": "เชื่อมต่อระบบไม่ได้ ใช้ตัวจำลองไม่ได้ในขณะนี้",
+    "simu.noGrade": "ยังไม่มีเกรด",
+    "simu.noThreshold": "ยังไม่ได้ตั้งเกณฑ์",
+    "simu.v.noCourses": "ยังไม่มีรายวิชา เพิ่มวิชาด้านบนเพื่อเริ่มจำลอง",
+    "simu.v.noThreshold": "ยังไม่ได้ตั้งเกณฑ์ (ผู้ดูแลระบบยังไม่ได้ตั้งเกณฑ์เกรด) จึงเทียบกับสถานะเสี่ยงไม่ได้",
+    "simu.v.safe": "เกรดเฉลี่ยไม่ต่ำกว่าเกณฑ์ ไม่เข้าเงื่อนไขเสี่ยง และไม่มีวิชาที่เหลือให้เปลี่ยนแล้ว",
+    "simu.v.atRisk": "เกรดเฉลี่ยต่ำกว่าเกณฑ์ เข้าเงื่อนไขเสี่ยง และไม่มีวิชาที่เหลือให้เปลี่ยนแล้ว",
+    "simu.v.safeRegardless": "ไม่เสี่ยงอยู่แล้ว แม้วิชาที่เหลือ {n} วิชาได้ F ทั้งหมด",
+    "simu.v.canEscape": "ต้องได้เกรดเฉลี่ยอย่างน้อย {avg} ในวิชาที่เหลือ {n} วิชา จึงจะพ้นสถานะเสี่ยง",
+    "simu.v.canEscapeLetter": " (เกรดตัวอักษรต่ำสุดที่ถึงคือ {letter})",
+    "simu.v.cannotEscape": "เป็นไปไม่ได้แล้วที่จะพ้นสถานะเสี่ยงในช่วงนี้ แม้ได้ A ทั้ง {n} วิชาที่เหลือ (ต้องเฉลี่ย {avg} ซึ่งเกิน 4.00)",
+    "simu.noneSaved": "ยังไม่มีรายวิชาที่บันทึก",
+    "simu.credits": "{n} หน่วยกิต",
+    "simu.expectedGrade": "เกรดที่คาดว่าจะได้ ",
+    "simu.notChosen": "ยังไม่เลือก",
+    "simu.edit": "แก้ไข",
+    "simu.delete": "ลบ",
+    "simu.editAria": "แก้ไขวิชา {name}",
+    "simu.deleteAria": "ลบวิชา {name}",
+    "simu.add": "เพิ่มวิชา",
+    "simu.saveEdit": "บันทึกการแก้ไข",
+    "simu.errName": "ต้องระบุชื่อวิชา",
+    "simu.errNameLong": "ชื่อวิชายาวเกิน 100 ตัวอักษร",
+    "simu.errCredits": "หน่วยกิตต้องเป็นตัวเลขมากกว่า 0 และไม่เกิน {max}",
+    "simu.confirmDelete": "ลบวิชา {name} ใช่หรือไม่",
   },
   en: {
     "nav.admin": "Administration",
@@ -601,8 +628,41 @@ export const DICT = {
     "adm.beforeAfter": "Before → after",
     "adm.noHistory": "No history yet",
     "adm.denied": "Not allowed: this account needs a users/{uid} document with status active and the admin role.",
+    // simulator (dynamic text)
+    "simu.unverified": "Entered by the student, not yet confirmed with the university",
+    "simu.unavailable": "Cannot connect to the system, so the simulator is unavailable right now",
+    "simu.noGrade": "No grade yet",
+    "simu.noThreshold": "No threshold set",
+    "simu.v.noCourses": "No courses yet. Add a course above to start simulating.",
+    "simu.v.noThreshold": "No threshold is set (the administrator has not set a grade threshold), so this cannot be compared with the at-risk status.",
+    "simu.v.safe": "Your average is not below the threshold, so you are not at risk, and no courses remain that could change it.",
+    "simu.v.atRisk": "Your average is below the threshold, so you are at risk, and no courses remain that could change it.",
+    "simu.v.safeRegardless": "You are not at risk even if the remaining {n} courses all get F.",
+    "simu.v.canEscape": "You need an average of at least {avg} across the remaining {n} courses to leave the at-risk status.",
+    "simu.v.canEscapeLetter": " (the lowest letter grade that reaches it is {letter})",
+    "simu.v.cannotEscape": "It is no longer possible to leave the at-risk status this period, even with an A in all {n} remaining courses (it would need an average of {avg}, above 4.00).",
+    "simu.noneSaved": "No courses saved yet",
+    "simu.credits": "{n} credits",
+    "simu.expectedGrade": "Expected grade ",
+    "simu.notChosen": "Not chosen",
+    "simu.edit": "Edit",
+    "simu.delete": "Delete",
+    "simu.editAria": "Edit course {name}",
+    "simu.deleteAria": "Delete course {name}",
+    "simu.add": "Add course",
+    "simu.saveEdit": "Save changes",
+    "simu.errName": "A course name is required",
+    "simu.errNameLong": "The course name is longer than 100 characters",
+    "simu.errCredits": "Credits must be a number greater than 0 and at most {max}",
+    "simu.confirmDelete": "Delete course {name}?",
   },
 };
+
+// Set by backend-text.js: translates parameter values that are backend text.
+let paramFilter = null;
+export function setParamFilter(fn) {
+  paramFilter = fn;
+}
 
 let lang = null; // resolved lazily so importing this file has no side effects
 const listeners = new Set();
@@ -643,10 +703,10 @@ export function onLangChange(fn) {
   return () => listeners.delete(fn);
 }
 
-// Translate a key. Falls back to Thai, then to the key itself so a missing
+// Translate a key. Falls back to the default language (English), then to the key itself so a missing
 // entry is visible rather than blank.
 export function t(key, params) {
   const text = DICT[getLang()][key] ?? DICT[DEFAULT_LANG][key] ?? key;
   if (!params) return text;
-  return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(params[name]) : m));
+  return text.replace(/\{(\w+)\}/g, (m, name) => (name in params ? String(paramFilter ? paramFilter(String(params[name])) : params[name]) : m));
 }

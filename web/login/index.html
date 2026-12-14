@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="login.title">Grade Runway — เข้าสู่ระบบ</title>
+  <title data-i18n="login.title">Grade Runway — Sign in</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
@@ -60,82 +60,82 @@
     </div>
   </header>
   <main>
-    <p id="mode" data-i18n="login.mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น</p>
+    <p id="mode" data-i18n="login.mode" hidden>Emulator mode: test data and accounts on this machine only</p>
 
     <div class="login-card">
       <section class="login-hero" aria-labelledby="hero-title">
-        <h1 id="hero-title" data-i18n="login.hero">วางแผนทางสู่การสำเร็จการศึกษา</h1>
+        <h1 id="hero-title" data-i18n="login.hero">Plan your way to graduation</h1>
         <ul class="login-points">
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
-            <span data-i18n="login.point1">ดูสถานการณ์การเรียนและความเสี่ยงได้ตั้งแต่เนิ่น ๆ</span>
+            <span data-i18n="login.point1">See your learning status and risks early</span>
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>
-            <span data-i18n="login.point2">ลองจำลองเกรดใน Runway Simulator</span>
+            <span data-i18n="login.point2">Try what-if grades in the Runway simulator</span>
           </li>
           <li>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>
-            <span data-i18n="login.point3">แบ่งปันเคล็ดลับการเรียน โดยผ่านการตรวจก่อนเผยแพร่</span>
+            <span data-i18n="login.point3">Share study tips, reviewed before they're published</span>
           </li>
         </ul>
       </section>
 
       <section class="login-panel">
-        <div id="message" class="info" role="status" data-i18n="login.loading">กำลังโหลด…</div>
+        <div id="message" class="info" role="status" data-i18n="login.loading">Loading…</div>
 
         <div class="pill-tabs" data-tabs></div>
 
         <div id="forms" hidden>
-          <div data-tab="เข้าสู่ระบบ" data-tab-key="tab.login.signin">
+          <div data-tab="Sign in" data-tab-key="tab.login.signin">
             <form id="loginForm">
-              <label class="field"><span data-i18n="login.email">อีเมล</span> <input id="email" type="email" autocomplete="username" placeholder="name@school.example" data-i18n-placeholder="login.emailPh" required></label>
-              <label class="field"><span data-i18n="login.password">รหัสผ่าน</span>
+              <label class="field"><span data-i18n="login.email">Email</span> <input id="email" type="email" autocomplete="username" placeholder="name@school.example" data-i18n-placeholder="login.emailPh" required></label>
+              <label class="field"><span data-i18n="login.password">Password</span>
                 <span class="pw-wrap">
-                  <input id="password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 6 ตัวอักษร" data-i18n-placeholder="login.passwordPh" required>
+                  <input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters" data-i18n-placeholder="login.passwordPh" required>
                   <button type="button" class="pw-toggle" data-toggle-password="password">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                   </button>
                 </span>
               </label>
-              <button type="submit" data-i18n="login.submit">เข้าสู่ระบบ</button>
+              <button type="submit" data-i18n="login.submit">Sign in</button>
             </form>
-            <p class="login-foot" data-i18n="login.forgot">ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบ</p>
+            <p class="login-foot" data-i18n="login.forgot">Forgot your password? Contact your administrator.</p>
           </div>
 
-          <div data-tab="สมัครบัญชี" data-tab-key="tab.login.signup">
+          <div data-tab="Register" data-tab-key="tab.login.signup">
             <form id="signupForm">
-              <label class="field"><span data-i18n="login.name">ชื่อ</span> <input id="sName" type="text" autocomplete="name" maxlength="100" placeholder="ชื่อ-นามสกุล" data-i18n-placeholder="login.namePh" required></label>
-              <label class="field"><span data-i18n="login.email">อีเมล</span> <input id="sEmail" type="email" autocomplete="username" placeholder="name@school.example" data-i18n-placeholder="login.emailPh" required></label>
-              <label class="field"><span data-i18n="login.password">รหัสผ่าน</span>
+              <label class="field"><span data-i18n="login.name">Name</span> <input id="sName" type="text" autocomplete="name" maxlength="100" placeholder="Full name" data-i18n-placeholder="login.namePh" required></label>
+              <label class="field"><span data-i18n="login.email">Email</span> <input id="sEmail" type="email" autocomplete="username" placeholder="name@school.example" data-i18n-placeholder="login.emailPh" required></label>
+              <label class="field"><span data-i18n="login.password">Password</span>
                 <span class="pw-wrap">
-                  <input id="sPassword" type="password" autocomplete="new-password" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" data-i18n-placeholder="login.passwordPh" required>
+                  <input id="sPassword" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" data-i18n-placeholder="login.passwordPh" required>
                   <button type="button" class="pw-toggle" data-toggle-password="sPassword">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
                   </button>
                 </span>
               </label>
-              <button type="submit" data-i18n="login.signup">สมัครบัญชี</button>
+              <button type="submit" data-i18n="login.signup">Register</button>
             </form>
             <div class="status" id="signupStatus" role="alert"></div>
-            <p class="login-foot" data-i18n="login.signupNote">สมัครเองจะได้บทบาทนักศึกษาเท่านั้น บทบาทอื่นต้องให้ผู้ดูแลระบบกำหนด</p>
+            <p class="login-foot" data-i18n="login.signupNote">Self-registered accounts get the student role only. Other roles are set by an administrator.</p>
           </div>
         </div>
 
         <div class="login-state" id="backendCard" hidden>
-          <h2 data-i18n="login.backendTitle">ระบบหลังบ้านยังไม่เปิดใช้งาน</h2>
-          <p class="status error" role="alert" data-i18n="login.backendText">ระบบหลังบ้านยังไม่เปิดใช้งาน ลองใหม่ภายหลัง</p>
-          <button id="backendLogout" type="button" class="secondary" data-i18n="auth.logout">ออกจากระบบ</button>
+          <h2 data-i18n="login.backendTitle">The backend is not available yet</h2>
+          <p class="status error" role="alert" data-i18n="login.backendText">The backend is not available yet. Please try again later.</p>
+          <button id="backendLogout" type="button" class="secondary" data-i18n="auth.logout">Sign out</button>
         </div>
 
         <div class="login-state" id="finishCard" hidden>
-          <h2 data-i18n="login.finishTitle">ลงทะเบียนให้เสร็จ</h2>
-          <p class="note" data-i18n="login.finishNote">บัญชีล็อกอินนี้ยังไม่ได้ลงทะเบียนในระบบ กรอกชื่อแล้วกดลงทะเบียน (จะได้บทบาทนักศึกษา)</p>
+          <h2 data-i18n="login.finishTitle">Finish registration</h2>
+          <p class="note" data-i18n="login.finishNote">This login has not been registered in the system yet. Enter your name and register (you will get the student role).</p>
           <form id="finishForm">
-            <label class="field"><span data-i18n="login.name">ชื่อ</span> <input id="fName" type="text" autocomplete="name" maxlength="100" required></label>
+            <label class="field"><span data-i18n="login.name">Name</span> <input id="fName" type="text" autocomplete="name" maxlength="100" required></label>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="submit" data-i18n="login.finishSubmit">ลงทะเบียน</button>
-              <button id="finishCancel" type="button" class="secondary" data-i18n="auth.logout">ออกจากระบบ</button>
+              <button type="submit" data-i18n="login.finishSubmit">Register</button>
+              <button id="finishCancel" type="button" class="secondary" data-i18n="auth.logout">Sign out</button>
             </div>
           </form>
           <div class="status" id="finishStatus" role="alert"></div>

@@ -25,6 +25,7 @@ import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { analyzeNegative, summarizeMessage, AiError } from "../shared/ai.js";
 import { t, getLang, onLangChange } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 // Times already on the page are written again in the new language (nothing else is redrawn,
 // so typed reasons, ticked radios and lock tokens are kept).
@@ -92,7 +93,7 @@ function button(key, onClick, className) {
 
 function errorText(err) {
   // Callable errors carry the Backend's Thai message; fall back to the code.
-  return (err && err.message) || String(err);
+  return translateBackend((err && err.message) || String(err));
 }
 
 // Input mistakes found in the page itself: shown in place, nothing is re-rendered
@@ -105,7 +106,7 @@ async function run(action, errorBox) {
     await action();
   } catch (err) {
     if (err instanceof InputError) {
-      errorBox.textContent = err.message;
+      errorBox.textContent = translateBackend(err.message);
       return;
     }
     console.error(err);
@@ -158,7 +159,7 @@ function decisionForm(item, lock, errorBox) {
     aiNote.replaceChildren();
     try {
       // item.content only — never the sender name.
-      const result = await analyzeNegative(item.content ?? "");
+      const result = await analyzeNegative(item.content ?? "", { lang: getLang() });
       if (result === null) {
         aiNote.className = "ai-note ai-error";
         aiNote.textContent = t("rq.aiCantClassify");
@@ -169,7 +170,7 @@ function decisionForm(item, lock, errorBox) {
       }
     } catch (err) {
       aiNote.className = "ai-note ai-error";
-      aiNote.textContent = err instanceof AiError ? err.message : t("rq.aiFailedChoose");
+      aiNote.textContent = err instanceof AiError ? translateBackend(err.message) : t("rq.aiFailedChoose");
       if (!(err instanceof AiError)) console.error(err);
     } finally {
       aiButton.disabled = false;
@@ -216,7 +217,7 @@ function decisionForm(item, lock, errorBox) {
     sumOut.replaceChildren();
     try {
       // item.content and item.previous (content + reason) only — never the sender name.
-      const result = await summarizeMessage(item.content ?? "", item.previous);
+      const result = await summarizeMessage(item.content ?? "", item.previous, { lang: getLang() });
       if (result.summary) showSummary(result.summary, t("rq.summaryHeading"));
       else {
         sumOut.className = "ai-summary ai-error";
@@ -243,7 +244,7 @@ function decisionForm(item, lock, errorBox) {
       );
     } catch (err) {
       sumOut.className = "ai-summary ai-error";
-      sumOut.textContent = err instanceof AiError ? err.message : t("rq.aiFailedRead");
+      sumOut.textContent = err instanceof AiError ? translateBackend(err.message) : t("rq.aiFailedRead");
       if (!(err instanceof AiError)) console.error(err);
     } finally {
       sumButton.disabled = false;

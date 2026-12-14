@@ -24,6 +24,7 @@ import {
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { t, getLang, onLangChange } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 // Text that follows the language switch: data-i18n makes i18n-dom.js update it in place.
 function ti(e, key, params) {
@@ -61,7 +62,7 @@ function setStatus(id, text, kind) {
   e.className = `status ${kind ?? ""}`;
 }
 
-const errorText = (err) => (err && err.message) || String(err);
+const errorText = (err) => translateBackend((err && err.message) || String(err));
 
 // Same as showMessage but the line is translated again when the language changes.
 function showKey(key, kind) {

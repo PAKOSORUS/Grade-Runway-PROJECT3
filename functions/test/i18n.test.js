@@ -30,29 +30,31 @@ test("each key uses the same {params} in both languages", async () => {
   for (const key of Object.keys(DICT.th)) assert.deepEqual(params(DICT.en[key]), params(DICT.th[key]), key);
 });
 
-test("t() defaults to Thai, switches with setLang, fills params, and shows a missing key as itself", async () => {
+test("t() defaults to English, switches with setLang, fills params, and shows a missing key as itself", async () => {
   const { t, setLang, getLang } = await load();
-  assert.equal(getLang(), "th"); // no localStorage in Node: default
+  assert.equal(getLang(), "en"); // no localStorage in Node: default
+  assert.equal(t("auth.logout"), "Sign out");
+  setLang("th");
   assert.equal(t("auth.logout"), "ออกจากระบบ");
   assert.equal(t("guard.denied", { page: "X" }), "ไม่มีสิทธิ์เข้าหน้านี้ กำลังพาไปหน้าXของคุณ…");
-  setLang("en");
-  assert.equal(t("auth.logout"), "Sign out");
   assert.equal(t("no.such.key"), "no.such.key");
   setLang("fr"); // unknown code is ignored
-  assert.equal(getLang(), "en");
+  assert.equal(getLang(), "th");
+  setLang("en");
 });
 
 test("setLang tells listeners once per change and only the two codes are stored", async () => {
   const { setLang, onLangChange, getLang } = await load();
   const seen = [];
   const off = onLangChange((l) => seen.push(l));
-  setLang("en");
-  setLang("en");
   setLang("th");
-  off();
+  setLang("th");
   setLang("en");
-  assert.deepEqual(seen, ["en", "th"]);
-  assert.equal(getLang(), "en");
+  off();
+  setLang("th");
+  assert.deepEqual(seen, ["th", "en"]);
+  assert.equal(getLang(), "th");
+  setLang("en");
 });
 
 test("every page label key used by roles.js exists in both dictionaries", async () => {
