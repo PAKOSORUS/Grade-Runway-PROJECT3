@@ -25,13 +25,18 @@ import {
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { loadSimulator } from "./simulator-ui.js";
+import { t, getLang, onLangChange } from "../shared/i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
   new URLSearchParams(location.search).get("emulator") === "1" || location.hash === "#emulator";
 const call = {};
 
-const TREND = { improving: "ดีขึ้น", steady: "ทรงตัว", declining: "ลดลง" };
+const TREND_KEYS = { improving: "dash.trend.improving", steady: "dash.trend.steady", declining: "dash.trend.declining" };
+const trendText = (label) => t(TREND_KEYS[label]);
+
+// Last data shown, so a language switch can redraw the page without asking the Backend again.
+const last = { situation: null, history: null, mine: null, room: null };
 
 function showMessage(text, kind) {
   $("message").textContent = text;
@@ -43,7 +48,7 @@ const errorText = (err) => (err && err.message) || String(err);
 
 function formatTime(iso) {
   if (!iso) return "-";
-  return new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" });
+  return new Date(iso).toLocaleString(getLang() === "th" ? "th-TH" : "en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" });
 }
 
 function el(tag, text, className) {
@@ -66,16 +71,17 @@ function setBanner(text, kind) {
 }
 
 function render(s) {
+  last.situation = s;
   $("view").hidden = true;
   setBanner("", "ok");
 
   if (s.dataStatus === "waiting") {
     // FR-23: no result of any kind until the first successful sync
-    setBanner("รอข้อมูลจากระบบเดิม ยังไม่มีผลประเมินความเสี่ยง จะแสดงเมื่อซิงก์ข้อมูลสำเร็จครั้งแรก", "warn");
+    setBanner(t("dash.waiting"), "warn");
     return;
   }
   if (s.dataStatus === "stale") {
-    setBanner(`ข้อมูลไม่ทันสมัย: ซิงก์ล่าสุดล้มเหลว ระบบใช้ข้อมูลที่ซิงก์สำเร็จเมื่อ ${formatTime(s.lastSyncAt)}`, "warn");
+    setBanner(t("dash.stale", { time: formatTime(s.lastSyncAt) }), "warn");
   }
   $("view").hidden = false;
 
@@ -83,26 +89,26 @@ function render(s) {
   const tiles = $("tiles");
   tiles.replaceChildren();
   if (!a) {
-    $("overall").textContent = "ยังไม่มีผลประเมิน (รอการประเมินรอบแรกหลังซิงก์)";
+    $("overall").textContent = t("dash.noAssessment");
     $("asOf").textContent = "";
     $("whyCard").hidden = true;
   } else {
     const flagged = new Set(a.findings.map((f) => f.variable));
     const m = a.metrics;
-    $("overall").textContent = a.atRisk ? "เข้าเงื่อนไขเสี่ยง" : "ยังไม่พบความเสี่ยง";
+    $("overall").textContent = a.atRisk ? t("dash.atRisk") : t("dash.noRiskYet");
     $("overall").style.color = a.atRisk ? "var(--status-danger-text)" : "var(--status-ok-text)";
     tiles.append(
-      tile("ผลการเรียนเฉลี่ย", m.grade ? String(m.grade.value) : "-", m.grade ? `ช่วง ${m.grade.period}` : "ไม่มีข้อมูล", flagged.has("grade")),
-      tile("การเข้าเรียน", m.attendance ? `${m.attendance.value}%` : "-", m.attendance ? `ช่วง ${m.attendance.period}` : "ไม่มีข้อมูล", flagged.has("attendance")),
-      tile("การส่งงาน", m.assignment ? `${m.assignment.value}%` : "-", m.assignment ? `ช่วง ${m.assignment.period}` : "ไม่มีข้อมูล", flagged.has("assignment")),
+      tile(t("dash.tile.grade"), m.grade ? String(m.grade.value) : "-", m.grade ? t("dash.period", { period: m.grade.period }) : t("dash.noData"), flagged.has("grade")),
+      tile(t("dash.tile.attendance"), m.attendance ? `${m.attendance.value}%` : "-", m.attendance ? t("dash.period", { period: m.attendance.period }) : t("dash.noData"), flagged.has("attendance")),
+      tile(t("dash.tile.assignment"), m.assignment ? `${m.assignment.value}%` : "-", m.assignment ? t("dash.period", { period: m.assignment.period }) : t("dash.noData"), flagged.has("assignment")),
       tile(
-        "แนวโน้มผลการเรียน",
-        m.trend ? TREND[m.trend.label] : "ข้อมูลไม่พอ",
-        m.trend ? `ลดลงต่อเนื่อง ${m.trend.consecutiveDeclines} ช่วง` : "ใช้กฎพื้นฐานเท่านั้น",
+        t("dash.tile.trend"),
+        m.trend ? trendText(m.trend.label) : t("dash.notEnough"),
+        m.trend ? t("dash.declines", { count: m.trend.consecutiveDeclines }) : t("dash.basicOnly"),
         flagged.has("trend")
       )
     );
-    $("asOf").textContent = `ประเมินเมื่อ ${formatTime(a.assessedAt)} · ใช้ข้อมูลซิงก์ ณ ${formatTime(a.dataAsOf)}`;
+    $("asOf").textContent = t("dash.asOf", { assessed: formatTime(a.assessedAt), synced: formatTime(a.dataAsOf) });
 
     const list = $("findings");
     list.replaceChildren();
@@ -111,8 +117,8 @@ function render(s) {
   }
 
   const r = s.recommendation;
-  $("advice").textContent = r ? r.text : "ยังไม่มีคำแนะนำ";
-  $("adviceNote").textContent = r && r.basic ? "คำแนะนำจากกฎพื้นฐาน (ข้อมูลย้อนหลังยังไม่พอ)" : "";
+  $("advice").textContent = r ? r.text : t("dash.noAdvice");
+  $("adviceNote").textContent = r && r.basic ? t("dash.basicAdvice") : "";
 
   const alerts = $("alerts");
   alerts.replaceChildren();
@@ -121,14 +127,15 @@ function render(s) {
     row.append(el("time", formatTime(n.at)), document.createTextNode(n.reason));
     alerts.append(row);
   }
-  if (s.alerts.length === 0) alerts.append(el("p", "ยังไม่มีการแจ้งเตือน", "muted"));
+  if (s.alerts.length === 0) alerts.append(el("p", t("dash.noAlerts"), "muted"));
 }
 
 function renderHistory(rounds) {
+  last.history = rounds;
   const box = $("history");
   box.replaceChildren();
   if (rounds.length === 0) {
-    box.append(el("p", "ยังไม่มีประวัติการประเมิน", "muted"));
+    box.append(el("p", t("dash.noHistory"), "muted"));
     return;
   }
   for (const r of rounds) {
@@ -136,8 +143,8 @@ function renderHistory(rounds) {
     const s = el("summary");
     s.append(
       document.createTextNode(`${formatTime(r.assessedAt)} · `),
-      el("span", r.atRisk ? "เข้าเงื่อนไขเสี่ยง" : "ไม่พบความเสี่ยง", r.atRisk ? "risk" : "ok"),
-      document.createTextNode(r.alert ? " · แจ้งเตือนแล้ว" : "")
+      el("span", r.atRisk ? t("dash.atRisk") : t("dash.noRisk"), r.atRisk ? "risk" : "ok"),
+      document.createTextNode(r.alert ? t("dash.alerted") : "")
     );
     d.append(s);
     const body = el("div", undefined, "body");
@@ -145,9 +152,14 @@ function renderHistory(rounds) {
     body.append(
       el(
         "p",
-        `เกรด ${m.grade ? m.grade.value : "-"} · เข้าเรียน ${m.attendance ? m.attendance.value + "%" : "-"} · ส่งงาน ${m.assignment ? m.assignment.value + "%" : "-"} · แนวโน้ม ${m.trend ? TREND[m.trend.label] : "ข้อมูลไม่พอ"}`
+        t("dash.roundLine", {
+          grade: m.grade ? m.grade.value : "-",
+          attendance: m.attendance ? m.attendance.value + "%" : "-",
+          assignment: m.assignment ? m.assignment.value + "%" : "-",
+          trend: m.trend ? trendText(m.trend.label) : t("dash.notEnough"),
+        })
       ),
-      el("p", `ใช้ข้อมูลซิงก์ ณ ${formatTime(r.dataAsOf)}`, "note")
+      el("p", t("dash.roundSynced", { time: formatTime(r.dataAsOf) }), "note")
     );
     if (r.findings.length) {
       const ul = el("ul");
@@ -161,7 +173,7 @@ function renderHistory(rounds) {
 }
 
 async function loadLearner(learnerId) {
-  showMessage("กำลังโหลด…", "info");
+  showMessage(t("common.loading"), "info");
   try {
     const arg = learnerId ? { learnerId } : {};
     const [situation, history] = await Promise.all([call.getLearnerSituation(arg), call.getLearnerHistory(arg)]);
@@ -173,7 +185,7 @@ async function loadLearner(learnerId) {
     $("view").hidden = true;
     setBanner("", "ok");
     showMessage(
-      err && err.code === "functions/permission-denied" ? "ไม่มีสิทธิ์ดูข้อมูลของผู้เรียนคนนี้" : `โหลดข้อมูลไม่สำเร็จ: ${errorText(err)}`,
+      err && err.code === "functions/permission-denied" ? t("dash.denied") : t("dash.loadFailed", { message: errorText(err) }),
       "error"
     );
   }
@@ -182,20 +194,20 @@ async function loadLearner(learnerId) {
 // A user can be a learner, an advisor, or both: offer every learner they may see,
 // decided by the roles read from the Backend on this load (ACL.md).
 async function loadAll(roles) {
-  showMessage("กำลังโหลด…", "info");
+  showMessage(t("common.loading"), "info");
   const options = [];
-  if (roles.includes("student")) options.push({ value: "", label: "ตัวฉันเอง" });
+  if (roles.includes("student")) options.push({ value: "", label: t("dash.self") });
   if (roles.includes("advisor")) {
     try {
       for (const l of (await call.listMyLearners({})).data) options.push({ value: l.learnerId, label: l.name });
     } catch (err) {
       console.error(err);
-      showMessage(`โหลดรายชื่อผู้เรียนที่ดูแลไม่สำเร็จ: ${errorText(err)}`, "error");
+      showMessage(t("dash.advisorListFailed", { message: errorText(err) }), "error");
     }
   }
   if (options.length === 0) {
     $("app").hidden = true;
-    showMessage("บัญชีนี้ไม่มีสิทธิ์ดูสถานการณ์การเรียน (ต้องเป็นผู้เรียน หรือครูที่ปรึกษาที่มีผู้เรียนในความดูแล)", "error");
+    showMessage(t("dash.noAccess"), "error");
     return;
   }
   const pick = $("pick");
@@ -211,7 +223,7 @@ async function loadAll(roles) {
 }
 
 // ---- advice messages (students only; FR-10, FR-11, FR-15) ----
-const STATUS_TEXT = { pending: "รออนุมัติ", approved: "อนุมัติแล้ว", rejected: "ถูกปฏิเสธ" };
+const statusText = (s) => (["pending", "approved", "rejected"].includes(s) ? t(`chat.status.${s}`) : s);
 const NOT_ELIGIBLE = "ไม่ผ่านเกณฑ์ผู้ส่งข้อความ";
 // originalIds the user resubmitted in this page session (for the "resubmitted" notice)
 const resubmittedIds = new Set();
@@ -222,22 +234,23 @@ function setSendStatus(text, kind) {
 }
 
 function renderMyMessages(list) {
+  last.mine = list;
   const box = $("myMessages");
   box.replaceChildren();
   if (list.length === 0) {
-    box.append(el("p", "ยังไม่มีข้อความที่ส่ง", "muted"));
+    box.append(el("p", t("chat.noneSent"), "muted"));
     return;
   }
   for (const m of list) {
     const item = el("div", "", "msg");
     const head = el("div");
-    head.append(el("span", STATUS_TEXT[m.status] ?? m.status, `badge ${m.status}`), el("time", formatTime(m.sentAt)));
+    head.append(el("span", statusText(m.status), `badge ${m.status}`), el("time", formatTime(m.sentAt)));
     item.append(head, el("div", m.content, "content"));
-    if (m.status === "rejected") item.append(el("div", `เหตุผลที่ปฏิเสธ: ${m.reason ?? "-"}`, "muted"));
-    if (m.resubmitOfId) item.append(el("div", "ส่งใหม่จากข้อความที่ถูกปฏิเสธ", "muted"));
+    if (m.status === "rejected") item.append(el("div", t("chat.rejectReason", { reason: m.reason ?? "-" }), "muted"));
+    if (m.resubmitOfId) item.append(el("div", t("chat.resubmitOf"), "muted"));
     // notice for a resubmit made in this session, shown on the new message while it is still pending
     if (m.resubmitOfId && resubmittedIds.has(m.resubmitOfId) && m.status === "pending") {
-      item.append(el("div", "ส่งใหม่แล้ว กำลังรอการอนุมัติ", "status ok"));
+      item.append(el("div", t("chat.resubmitted"), "status ok"));
     }
     // resubmit: rejected messages only; hidden when a child that is not rejected is in the list
     // (convenience only, the Backend decides)
@@ -249,17 +262,17 @@ function renderMyMessages(list) {
 
 function resubmitControl(originalId) {
   const wrap = el("div", undefined, "resubmit");
-  const open = el("button", "ส่งใหม่");
+  const open = el("button", t("chat.resubmit"));
   open.type = "button";
   const form = el("form");
   form.hidden = true;
-  const label = el("label", "ข้อความใหม่ ", "field wide");
+  const label = el("label", `${t("chat.newMessage")} `, "field wide");
   const text = el("textarea");
   text.rows = 3;
   text.maxLength = 2000;
   text.required = true;
   label.append(text);
-  const send = el("button", "ส่งข้อความใหม่");
+  const send = el("button", t("chat.sendNew"));
   send.type = "submit";
   const status = el("div", undefined, "status");
   status.setAttribute("role", "alert");
@@ -272,23 +285,23 @@ function resubmitControl(originalId) {
     e.preventDefault();
     const content = text.value.trim();
     if (!content) {
-      status.textContent = "ต้องระบุข้อความ";
+      status.textContent = t("chat.required");
       status.className = "status error";
       return;
     }
     if (content.length > 2000) {
-      status.textContent = "ข้อความต้องไม่เกิน 2000 ตัวอักษร";
+      status.textContent = t("chat.tooLong");
       status.className = "status error";
       return;
     }
-    status.textContent = "กำลังส่ง…";
+    status.textContent = t("common.sending");
     status.className = "status";
     send.disabled = true;
     try {
       await call.resubmitMessage({ originalId, content });
       // the reload below rebuilds this form, so keep the notice for the new message it creates
       resubmittedIds.add(originalId);
-      status.textContent = "ส่งใหม่แล้ว กำลังรอการอนุมัติ";
+      status.textContent = t("chat.resubmitted");
       status.className = "status ok";
       await loadMyMessages();
     } catch (err) {
@@ -296,7 +309,7 @@ function resubmitControl(originalId) {
       send.disabled = false;
       status.textContent =
         err && err.message === NOT_ELIGIBLE
-          ? "ส่งไม่ได้: บัญชีนี้ยังไม่ผ่านเกณฑ์ผู้ส่งข้อความ (นักศึกษาที่เพิ่งสมัครต้องรอผลประเมินเกณฑ์ก่อน)"
+          ? t("chat.notEligible")
           : errorText(err);
       status.className = "status error";
     }
@@ -307,10 +320,11 @@ function resubmitControl(originalId) {
 
 // ---- shared room: approved messages as the Backend returns them (no filtering here) ----
 function renderRoom(list) {
+  last.room = list;
   const box = $("roomMessages");
   box.replaceChildren();
   if (list.length === 0) {
-    box.append(el("p", "ยังไม่มีข้อความในห้องรวม", "muted"));
+    box.append(el("p", t("chat.roomEmpty"), "muted"));
     return;
   }
   for (const m of list) {
@@ -329,7 +343,7 @@ async function loadRoom() {
     renderRoom((await call.listApprovedMessages({})).data);
   } catch (err) {
     console.error(err);
-    $("roomMessages").replaceChildren(el("p", `โหลดข้อความไม่สำเร็จ: ${errorText(err)}`, "status error"));
+    $("roomMessages").replaceChildren(el("p", t("chat.loadFailed", { message: errorText(err) }), "status error"));
   }
 }
 
@@ -338,7 +352,7 @@ async function loadMyMessages() {
     renderMyMessages((await call.listMyMessages({})).data);
   } catch (err) {
     console.error(err);
-    $("myMessages").replaceChildren(el("p", `โหลดข้อความไม่สำเร็จ: ${errorText(err)}`, "status error"));
+    $("myMessages").replaceChildren(el("p", t("chat.loadFailed", { message: errorText(err) }), "status error"));
   }
 }
 
@@ -355,25 +369,35 @@ async function sendAdvice(e) {
   e.preventDefault();
   const content = $("msgText").value.trim();
   if (!content) {
-    setSendStatus("ต้องระบุข้อความ", "error");
+    setSendStatus(t("chat.required"), "error");
     return;
   }
-  setSendStatus("กำลังส่ง…", "");
+  setSendStatus(t("common.sending"), "");
   try {
     await call.sendMessage({ content });
     $("msgText").value = "";
-    setSendStatus("ส่งแล้ว กำลังรอการอนุมัติ", "ok");
+    setSendStatus(t("chat.sent"), "ok");
     await loadMyMessages();
   } catch (err) {
     console.error(err);
     setSendStatus(
       err && err.message === NOT_ELIGIBLE
-        ? "ส่งไม่ได้: บัญชีนี้ยังไม่ผ่านเกณฑ์ผู้ส่งข้อความ (นักศึกษาที่เพิ่งสมัครต้องรอผลประเมินเกณฑ์ก่อน)"
+        ? t("chat.notEligible")
         : errorText(err),
       "error"
     );
   }
 }
+
+// Redraw what is already on the page when the language changes (no new Backend call).
+onLangChange(() => {
+  if (last.situation) render(last.situation);
+  if (last.history) renderHistory(last.history);
+  if (last.mine) renderMyMessages(last.mine);
+  if (last.room) renderRoom(last.room);
+  const self = $("pick").querySelector('option[value=""]');
+  if (self) self.textContent = t("dash.self");
+});
 
 async function main() {
   let config;
@@ -383,10 +407,7 @@ async function main() {
     try {
       ({ firebaseConfig: config } = await import("../review-queue/firebase-config.js"));
     } catch {
-      showMessage(
-        "ไม่พบ web/review-queue/firebase-config.js — ทำตาม README ของ review-queue (หรือเปิดด้วย #emulator เพื่อใช้ emulator)",
-        "error"
-      );
+      showMessage(t("common.noConfig"), "error");
       return;
     }
   }

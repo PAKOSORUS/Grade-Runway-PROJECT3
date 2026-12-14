@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Grade Runway — สถานการณ์การเรียน</title>
+  <title data-i18n="dash.title">Grade Runway — สถานการณ์การเรียน</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
@@ -123,41 +123,41 @@
   </header>
   <nav id="nav" hidden></nav>
   <main>
-    <h1>สถานการณ์การเรียน</h1>
-    <p class="note">
+    <h1 data-i18n="dash.h1">สถานการณ์การเรียน</h1>
+    <p class="note" data-i18n="dash.intro">
       ผู้เรียนเห็นเฉพาะของตนเอง ครูที่ปรึกษาเห็นเฉพาะผู้เรียนในความดูแล (อ่านอย่างเดียว) ข้อมูลมาจากการซิงก์กับระบบเดิม
     </p>
-    <p id="mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
-    <div id="message" class="info" role="status">กำลังโหลด…</div>
+    <p id="mode" data-i18n="common.mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
+    <div id="message" class="info" role="status" data-i18n="common.loading">กำลังโหลด…</div>
 
     <div class="pill-tabs" data-tabs></div>
 
     <section class="card" id="simCard" data-tab="Runway Simulator" data-tab-key="tab.dashboard.simulator" data-tab-order="1" aria-labelledby="h-sim" hidden>
       <h2 id="h-sim">Runway Simulator</h2>
-      <p class="note">กรอกวิชาและเกรดที่คาดว่าจะได้ แล้วดูเกรดเฉลี่ยและเกรดที่ต้องได้ในวิชาที่เหลือเพื่อไม่ให้เข้าเงื่อนไขเสี่ยง — กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย</p>
+      <p class="note" data-i18n="sim.intro">กรอกวิชาและเกรดที่คาดว่าจะได้ แล้วดูเกรดเฉลี่ยและเกรดที่ต้องได้ในวิชาที่เหลือเพื่อไม่ให้เข้าเงื่อนไขเสี่ยง — กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย</p>
       <div id="simUnavailable" class="banner danger" role="alert" hidden></div>
       <div id="simBody">
-        <p class="note" id="simPrivacy">
+        <p class="note" id="simPrivacy" data-i18n="sim.privacy">
           ระบบเก็บชื่อวิชา หน่วยกิต และเกรดที่คุณกรอก เห็นได้เฉพาะคุณเอง (ครูที่ปรึกษา อาจารย์ผู้ตรวจ และผู้ดูแลระบบไม่เห็น)
           ใช้กับตัวจำลองนี้เท่านั้น ไม่ถูกนำไปประเมินความเสี่ยงอย่างเป็นทางการ และคุณแก้หรือลบได้ทุกเมื่อ
         </p>
         <form id="simForm" novalidate>
           <div class="sim-form-grid">
-            <label class="field">ชื่อวิชา <input id="simName" type="text" maxlength="100" autocomplete="off"></label>
-            <label class="field">หน่วยกิต <input id="simCredits" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
-            <label class="field">เกรด <select id="simGrade"></select></label>
-            <div><button id="simSave" type="submit">เพิ่มวิชา</button> <button id="simCancel" type="button" hidden>ยกเลิกการแก้ไข</button></div>
+            <label class="field"><span data-i18n="sim.name">ชื่อวิชา</span> <input id="simName" type="text" maxlength="100" autocomplete="off"></label>
+            <label class="field"><span data-i18n="sim.credits">หน่วยกิต</span> <input id="simCredits" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
+            <label class="field"><span data-i18n="sim.grade">เกรด</span> <select id="simGrade"></select></label>
+            <div><button id="simSave" type="submit" data-i18n="sim.add">เพิ่มวิชา</button> <button id="simCancel" type="button" data-i18n="sim.cancel" hidden>ยกเลิกการแก้ไข</button></div>
           </div>
           <div id="simFormError" role="alert" hidden></div>
         </form>
         <div id="simCourseList" style="margin-top:12px"></div>
         <div id="simResult" aria-live="polite" style="margin-top:16px">
           <div class="grid">
-            <div class="tile"><div class="label">เกรดเฉลี่ย (คิดแบบเดียวกับเกณฑ์ความเสี่ยง)</div><div class="value" id="simMean">-</div></div>
-            <div class="tile"><div class="label">เกณฑ์เสี่ยงเกรด (ตั้งโดยผู้ดูแลระบบ)</div><div class="value" id="simThreshold">-</div></div>
-            <div class="tile"><div class="label">วิชาที่ยังไม่มีเกรด</div><div class="value" id="simRemaining">0</div></div>
+            <div class="tile"><div class="label" data-i18n="sim.mean">เกรดเฉลี่ย (คิดแบบเดียวกับเกณฑ์ความเสี่ยง)</div><div class="value" id="simMean">-</div></div>
+            <div class="tile"><div class="label" data-i18n="sim.threshold">เกณฑ์เสี่ยงเกรด (ตั้งโดยผู้ดูแลระบบ)</div><div class="value" id="simThreshold">-</div></div>
+            <div class="tile"><div class="label" data-i18n="sim.remaining">วิชาที่ยังไม่มีเกรด</div><div class="value" id="simRemaining">0</div></div>
           </div>
-          <p class="note" style="margin:8px 0 0">GPA ถ่วงหน่วยกิต (ตัวเลขเสริม ไม่ใช้ตัดสินความเสี่ยง): <strong id="simWeighted">-</strong></p>
+          <p class="note" style="margin:8px 0 0"><span data-i18n="sim.weighted">GPA ถ่วงหน่วยกิต (ตัวเลขเสริม ไม่ใช้ตัดสินความเสี่ยง):</span> <strong id="simWeighted">-</strong></p>
           <div id="simVerdict" class="banner warn" role="status"></div>
         </div>
       </div>
@@ -165,56 +165,56 @@
 
     <div id="chatApp" data-tab="ห้องแชท" data-tab-key="tab.dashboard.chat" data-tab-order="2" hidden>
       <section class="card" aria-labelledby="h-send">
-        <h2 id="h-send">ส่งข้อความแนะนำแนวทางการเรียน</h2>
-        <p class="note">
+        <h2 id="h-send" data-i18n="chat.sendTitle">ส่งข้อความแนะนำแนวทางการเรียน</h2>
+        <p class="note" data-i18n="chat.sendNote">
           ข้อความจะเข้าสถานะรออนุมัติ และผู้อื่นจะเห็นได้หลังอาจารย์หรือผู้ดูแลระบบตรวจและอนุมัติแล้วเท่านั้น
           ส่งได้เฉพาะนักศึกษาที่ผ่านเกณฑ์ผู้ส่งข้อความ
         </p>
         <form id="sendForm">
-          <label class="field wide">ข้อความ <textarea id="msgText" rows="4" maxlength="2000" required></textarea></label>
-          <div style="margin-top:12px"><button type="submit">ส่งข้อความ</button></div>
+          <label class="field wide"><span data-i18n="chat.message">ข้อความ</span> <textarea id="msgText" rows="4" maxlength="2000" required></textarea></label>
+          <div style="margin-top:12px"><button type="submit" data-i18n="chat.send">ส่งข้อความ</button></div>
           <div class="status" id="sendStatus" role="alert"></div>
         </form>
       </section>
       <section class="card" aria-labelledby="h-mine">
-        <h2 id="h-mine">ข้อความของฉัน</h2>
+        <h2 id="h-mine" data-i18n="chat.mineTitle">ข้อความของฉัน</h2>
         <div id="myMessages"></div>
       </section>
       <section class="card" aria-labelledby="h-room">
-        <h2 id="h-room">ห้องรวม</h2>
-        <p class="note">ข้อความที่อาจารย์หรือผู้ดูแลระบบอนุมัติแล้ว</p>
+        <h2 id="h-room" data-i18n="chat.roomTitle">ห้องรวม</h2>
+        <p class="note" data-i18n="chat.roomNote">ข้อความที่อาจารย์หรือผู้ดูแลระบบอนุมัติแล้ว</p>
         <div id="roomMessages"></div>
       </section>
     </div>
 
     <div id="app" data-tab="ภาพรวม" data-tab-key="tab.dashboard.overview" data-tab-order="0" hidden>
       <div class="card" id="pickCard" hidden>
-        <label class="field">ผู้เรียน <select id="pick"></select></label>
+        <label class="field"><span data-i18n="dash.pickLearner">ผู้เรียน</span> <select id="pick"></select></label>
       </div>
       <div id="banner" class="banner" role="status" hidden></div>
       <div id="view" hidden>
         <section class="card" aria-labelledby="h-status">
-          <h2 id="h-status">ภาพรวม</h2>
+          <h2 id="h-status" data-i18n="tab.dashboard.overview">ภาพรวม</h2>
           <p id="overall" style="margin:0 0 12px;font-weight:600"></p>
           <div class="grid" id="tiles"></div>
           <p class="note" id="asOf" style="margin:12px 0 0"></p>
         </section>
         <section class="card" aria-labelledby="h-why" id="whyCard" hidden>
-          <h2 id="h-why">เหตุผลที่เข้าเงื่อนไขเสี่ยง</h2>
+          <h2 id="h-why" data-i18n="dash.whyTitle">เหตุผลที่เข้าเงื่อนไขเสี่ยง</h2>
           <ul id="findings"></ul>
         </section>
         <section class="card" aria-labelledby="h-advice">
-          <h2 id="h-advice">คำแนะนำการเรียน</h2>
+          <h2 id="h-advice" data-i18n="dash.adviceTitle">คำแนะนำการเรียน</h2>
           <p class="advice" id="advice"></p>
           <p class="note" id="adviceNote" style="margin:8px 0 0"></p>
         </section>
         <section class="card" aria-labelledby="h-alerts">
-          <h2 id="h-alerts">ประวัติการแจ้งเตือน</h2>
+          <h2 id="h-alerts" data-i18n="dash.alertsTitle">ประวัติการแจ้งเตือน</h2>
           <div id="alerts"></div>
         </section>
         <section class="card" aria-labelledby="h-history">
-          <h2 id="h-history">ประวัติการประเมินย้อนหลัง</h2>
-          <p class="note">ทุกรอบที่ประเมินจะถูกเก็บไว้ ผลเก่าไม่เปลี่ยนแม้ภายหลังมีการแก้ค่า threshold</p>
+          <h2 id="h-history" data-i18n="dash.historyTitle">ประวัติการประเมินย้อนหลัง</h2>
+          <p class="note" data-i18n="dash.historyNote">ทุกรอบที่ประเมินจะถูกเก็บไว้ ผลเก่าไม่เปลี่ยนแม้ภายหลังมีการแก้ค่า threshold</p>
           <div id="history"></div>
         </section>
       </div>
