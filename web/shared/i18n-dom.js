@@ -1,7 +1,7 @@
 // DOM side of the language support (i18n.js holds the dictionaries).
 //
 // Markup it understands:
-//   data-i18n="key"                  replaces the element's text
+//   data-i18n="key"                  replaces the element's text (data-i18n-params='{"a":1}' fills {a})
 //   data-i18n-aria-label="key"       sets aria-label   (also -placeholder, -title)
 // It adds the EN | TH switch to the page header and keeps <html lang> in step.
 // Load it as a module on every page; it runs once and needs no call.
@@ -12,7 +12,7 @@ const ATTRS = ["aria-label", "placeholder", "title"];
 export function applyI18n(root = document) {
   document.documentElement.lang = getLang();
   root.querySelectorAll("[data-i18n]").forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
+    el.textContent = t(el.dataset.i18n, el.dataset.i18nParams ? JSON.parse(el.dataset.i18nParams) : undefined);
   });
   for (const attr of ATTRS) {
     const data = `data-i18n-${attr}`;

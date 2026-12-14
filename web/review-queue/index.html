@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Grade Runway — ตรวจข้อความ</title>
+  <title data-i18n="rq.title">Grade Runway — ตรวจข้อความ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
@@ -124,14 +124,14 @@
   </header>
   <nav id="nav" hidden></nav>
   <main>
-    <h1>ตรวจข้อความรออนุมัติ</h1>
+    <h1 data-i18n="rq.h1">ตรวจข้อความรออนุมัติ</h1>
     <p class="note">
-      ล็อกข้อความเพื่อตรวจ ระบุเชิงลบ/ไม่เชิงลบ แล้วอนุมัติหรือปฏิเสธ (ปฏิเสธต้องมีเหตุผล) ทุกการกระทำผ่าน Backend และมีบันทึกประวัติ<br>
-      ต้องเข้าสู่ระบบด้วยบัญชีที่มีบทบาท lecturer หรือ admin
+      <span data-i18n="rq.intro1">ล็อกข้อความเพื่อตรวจ ระบุเชิงลบ/ไม่เชิงลบ แล้วอนุมัติหรือปฏิเสธ (ปฏิเสธต้องมีเหตุผล) ทุกการกระทำผ่าน Backend และมีบันทึกประวัติ</span><br>
+      <span data-i18n="rq.intro2">ต้องเข้าสู่ระบบด้วยบัญชีที่มีบทบาท lecturer หรือ admin</span>
     </p>
-    <p id="mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
+    <p id="mode" data-i18n="common.mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
     <div class="card flush">
-      <div id="message" class="info" role="status">กำลังโหลด…</div>
+      <div id="message" class="info" role="status" data-i18n="common.loading">กำลังโหลด…</div>
       <div id="list"></div>
     </div>
   </main>

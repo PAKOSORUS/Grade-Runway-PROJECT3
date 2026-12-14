@@ -24,6 +24,13 @@ import {
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { analyzeNegative, summarizeMessage, AiError } from "../shared/ai.js";
+import { t, getLang, onLangChange } from "../shared/i18n.js";
+
+// Times already on the page are written again in the new language (nothing else is redrawn,
+// so typed reasons, ticked radios and lock tokens are kept).
+onLangChange(() => {
+  document.querySelectorAll("[data-iso]").forEach((e) => { e.textContent = formatTime(e.dataset.iso); });
+});
 
 const messageEl = document.getElementById("message");
 const listEl = document.getElementById("list");
@@ -38,15 +45,31 @@ const useEmulator =
 const locks = new Map();
 const call = {};
 
+// Text that follows the language switch: data-i18n makes i18n-dom.js update it in place.
+function tr(e, key, params) {
+  e.dataset.i18n = key;
+  if (params) e.dataset.i18nParams = JSON.stringify(params);
+  e.textContent = t(key, params);
+  return e;
+}
+
 function showMessage(text, kind) {
+  delete messageEl.dataset.i18n;
+  delete messageEl.dataset.i18nParams;
   messageEl.textContent = text;
   messageEl.className = kind;
   messageEl.hidden = false;
 }
 
+// Same as showMessage but the line is translated again when the language changes.
+function showKey(key, kind) {
+  showMessage(t(key), kind);
+  messageEl.dataset.i18n = key;
+}
+
 function formatTime(iso) {
   if (!iso) return "-";
-  return new Date(iso).toLocaleString("th-TH", {
+  return new Date(iso).toLocaleString(getLang() === "th" ? "th-TH" : "en-GB", {
     timeZone: "Asia/Bangkok",
     dateStyle: "medium",
     timeStyle: "short",
@@ -60,8 +83,8 @@ function el(tag, className, text) {
   return e;
 }
 
-function button(label, onClick, className) {
-  const b = el("button", className, label);
+function button(key, onClick, className) {
+  const b = tr(el("button", className), key);
   b.type = "button";
   b.addEventListener("click", onClick);
   return b;
@@ -103,19 +126,19 @@ async function run(action, errorBox) {
 
 function decisionForm(item, lock, errorBox) {
   const form = el("div", "panel");
-  form.appendChild(el("p", "muted", `ล็อกถึง ${formatTime(lock.expiresAt)} — ตัดสินก่อนหมดเวลา`));
+  form.appendChild(tr(el("p", "muted"), "rq.lockedUntil", { time: formatTime(lock.expiresAt) }));
 
   const group = el("fieldset", "negative");
-  group.appendChild(el("legend", "", "ผลการวิเคราะห์ (ผู้ตรวจยืนยันเอง ไม่ปฏิเสธอัตโนมัติ)"));
+  group.appendChild(tr(el("legend", ""), "rq.analysis"));
   const radios = {};
-  for (const [value, label] of [["false", "ไม่เชิงลบ"], ["true", "เชิงลบ"]]) {
+  for (const [value, key] of [["false", "rq.notNegative"], ["true", "rq.negative"]]) {
     const wrap = el("label", "radio");
     const r = document.createElement("input");
     r.type = "radio";
     r.name = `neg-${item.id}`;
     r.value = value;
     radios[value] = r;
-    wrap.append(r, document.createTextNode(" " + label));
+    wrap.append(r, document.createTextNode(" "), tr(el("span"), key));
     group.appendChild(wrap);
   }
   form.appendChild(group);
@@ -125,12 +148,12 @@ function decisionForm(item, lock, errorBox) {
   const aiBox = el("div", "ai-box");
   const aiNote = el("p", "ai-note");
   aiNote.setAttribute("role", "status");
-  const aiButton = el("button", "secondary", "ให้ AI ช่วยวิเคราะห์");
+  const aiButton = tr(el("button", "secondary"), "rq.aiAnalyze");
   aiButton.type = "button";
   aiButton.addEventListener("click", async () => {
     if (aiButton.disabled) return;
     aiButton.disabled = true;
-    aiButton.textContent = "กำลังวิเคราะห์…";
+    tr(aiButton, "rq.analyzing");
     aiNote.className = "ai-note";
     aiNote.replaceChildren();
     try {
@@ -138,19 +161,19 @@ function decisionForm(item, lock, errorBox) {
       const result = await analyzeNegative(item.content ?? "");
       if (result === null) {
         aiNote.className = "ai-note ai-error";
-        aiNote.textContent = "AI จัดให้ไม่ได้ — โปรดเลือกเอง";
+        aiNote.textContent = t("rq.aiCantClassify");
       } else {
         radios[String(result)].checked = true;
-        const answer = el("strong", "", result ? "เชิงลบ" : "ไม่เชิงลบ");
-        aiNote.append(document.createTextNode("ข้อเสนอจาก AI — โปรดตรวจสอบก่อนยืนยัน "), answer);
+        const answer = el("strong", "", result ? t("rq.negative") : t("rq.notNegative"));
+        aiNote.append(document.createTextNode(t("rq.aiSuggestion")), answer);
       }
     } catch (err) {
       aiNote.className = "ai-note ai-error";
-      aiNote.textContent = err instanceof AiError ? err.message : "เรียก AI ไม่สำเร็จ — โปรดเลือกเอง";
+      aiNote.textContent = err instanceof AiError ? err.message : t("rq.aiFailedChoose");
       if (!(err instanceof AiError)) console.error(err);
     } finally {
       aiButton.disabled = false;
-      aiButton.textContent = "ให้ AI ช่วยวิเคราะห์";
+      tr(aiButton, "rq.aiAnalyze");
     }
   });
   aiBox.append(aiButton, aiNote);
@@ -163,41 +186,41 @@ function decisionForm(item, lock, errorBox) {
   const sumBox = el("div", "ai-box");
   const sumOut = el("div", "ai-summary");
   sumOut.setAttribute("role", "status");
-  const sumButton = el("button", "secondary", "ให้ AI ช่วยสรุป");
+  const sumButton = tr(el("button", "secondary"), "rq.aiSummarize");
   sumButton.type = "button";
 
   const showSummary = (s, heading) => {
     sumOut.className = "ai-summary";
-    sumOut.replaceChildren(el("p", "ai-note", heading), el("p", "ai-note", `เกี่ยวกับ: ${s.topic}`));
+    sumOut.replaceChildren(el("p", "ai-note", heading), el("p", "ai-note", t("rq.about", { topic: s.topic })));
     if (s.cautions.length > 0) {
       const ul = el("ul", "ai-cautions");
       for (const c of s.cautions) ul.appendChild(el("li", "", c));
-      sumOut.append(el("p", "ai-note", "ควรระวังก่อนเผยแพร่:"), ul);
+      sumOut.append(el("p", "ai-note", t("rq.cautions")), ul);
     } else {
-      sumOut.appendChild(el("p", "ai-note", "ควรระวังก่อนเผยแพร่: ไม่พบ"));
+      sumOut.appendChild(el("p", "ai-note", t("rq.cautionsNone")));
     }
     if (item.previous) {
       const a = s.addressedPreviousReason;
-      const text = a === true ? "แก้ตามเหตุผลเดิมแล้ว" : a === false ? "ยังไม่ได้แก้ตามเหตุผลเดิม" : "AI ตัดสินไม่ได้ว่าแก้ตามเหตุผลเดิมแล้วหรือยัง";
-      sumOut.appendChild(el("p", "ai-note", `ข้อความส่งใหม่: ${text}`));
+      const text = a === true ? t("rq.addressed") : a === false ? t("rq.notAddressed") : t("rq.addressedUnknown");
+      sumOut.appendChild(el("p", "ai-note", t("rq.resubmitLine", { text })));
     }
   };
   // a summary saved earlier (e.g. before a reload) is shown again
-  if (item.aiSuggestion) showSummary(item.aiSuggestion, `สรุปจาก AI ที่บันทึกไว้ (${formatTime(item.aiSuggestionAt)}) — โปรดตรวจสอบก่อนยืนยัน`);
+  if (item.aiSuggestion) showSummary(item.aiSuggestion, t("rq.summarySavedAt", { time: formatTime(item.aiSuggestionAt) }));
 
   sumButton.addEventListener("click", async () => {
     if (sumButton.disabled) return;
     sumButton.disabled = true;
-    sumButton.textContent = "กำลังวิเคราะห์…";
+    tr(sumButton, "rq.analyzing");
     sumOut.className = "ai-summary";
     sumOut.replaceChildren();
     try {
       // item.content and item.previous (content + reason) only — never the sender name.
       const result = await summarizeMessage(item.content ?? "", item.previous);
-      if (result.summary) showSummary(result.summary, "สรุปจาก AI — โปรดตรวจสอบก่อนยืนยัน");
+      if (result.summary) showSummary(result.summary, t("rq.summaryHeading"));
       else {
         sumOut.className = "ai-summary ai-error";
-        sumOut.textContent = "AI สรุปให้ไม่ได้ — โปรดอ่านข้อความเอง";
+        sumOut.textContent = t("rq.summaryFailed");
       }
       let saveError = null;
       try {
@@ -215,22 +238,23 @@ function decisionForm(item, lock, errorBox) {
       }
       sumOut.appendChild(
         saveError
-          ? el("p", "ai-note ai-error", `บันทึกสรุปไม่สำเร็จ: ${saveError}`)
-          : el("p", "ai-note muted", "บันทึกสรุปแล้ว")
+          ? el("p", "ai-note ai-error", t("rq.saveSummaryFailed", { message: saveError }))
+          : el("p", "ai-note muted", t("rq.summarySaved"))
       );
     } catch (err) {
       sumOut.className = "ai-summary ai-error";
-      sumOut.textContent = err instanceof AiError ? err.message : "เรียก AI ไม่สำเร็จ — โปรดอ่านข้อความเอง";
+      sumOut.textContent = err instanceof AiError ? err.message : t("rq.aiFailedRead");
       if (!(err instanceof AiError)) console.error(err);
     } finally {
       sumButton.disabled = false;
-      sumButton.textContent = "ให้ AI ช่วยสรุป";
+      tr(sumButton, "rq.aiSummarize");
     }
   });
   sumBox.append(sumButton, sumOut);
   form.appendChild(sumBox);
 
-  const reasonLabel = el("label", "field", "เหตุผล (จำเป็นเมื่อปฏิเสธ)");
+  const reasonLabel = el("label", "field");
+  reasonLabel.appendChild(tr(el("span"), "rq.reason"));
   const reason = document.createElement("textarea");
   reason.rows = 2;
   reasonLabel.appendChild(reason);
@@ -239,8 +263,8 @@ function decisionForm(item, lock, errorBox) {
   const decide = (outcome) => () =>
     run(async () => {
       const chosen = radios.true.checked ? true : radios.false.checked ? false : null;
-      if (chosen === null) throw new InputError("เลือกเชิงลบหรือไม่เชิงลบก่อน");
-      if (outcome === "reject" && !reason.value.trim()) throw new InputError("การปฏิเสธต้องระบุเหตุผล");
+      if (chosen === null) throw new InputError(t("rq.pickFirst"));
+      if (outcome === "reject" && !reason.value.trim()) throw new InputError(t("rq.reasonRequired"));
       await call.decideMessage({
         messageId: item.id,
         token: lock.token,
@@ -254,10 +278,10 @@ function decisionForm(item, lock, errorBox) {
 
   const actions = el("div", "actions");
   actions.append(
-    button("✔ อนุมัติ", decide("approve"), "ok"),
-    button("✖ ปฏิเสธ", decide("reject"), "danger"),
+    button("rq.approve", decide("approve"), "ok"),
+    button("rq.reject", decide("reject"), "danger"),
     button(
-      "ปลดล็อก",
+      "rq.unlock",
       () =>
         run(async () => {
           await call.releaseLock({ messageId: item.id });
@@ -277,8 +301,10 @@ function render(items) {
     const card = el("article", "item");
 
     const head = el("div", "head");
-    head.append(el("strong", "", item.senderName ?? "-"), el("span", "muted", formatTime(item.sentAt)));
-    if (item.resubmitOfId) head.appendChild(el("span", "badge pending", `↻ ส่งใหม่จาก ${item.resubmitOfId}`));
+    const sent = el("span", "muted", formatTime(item.sentAt));
+    sent.dataset.iso = item.sentAt ?? "";
+    head.append(el("strong", "", item.senderName ?? "-"), sent);
+    if (item.resubmitOfId) head.appendChild(tr(el("span", "badge pending"), "rq.resubmitFrom", { id: item.resubmitOfId }));
     card.appendChild(head);
 
     card.appendChild(el("p", "content", item.content ?? ""));
@@ -292,24 +318,20 @@ function render(items) {
     const lock = locks.get(item.id);
     if (item.ownMessage) {
       // the caller sent this message: it is listed but cannot be locked or decided
-      const own = button("ล็อกเพื่อตรวจ", () => {}, "primary");
+      const own = button("rq.lock", () => {}, "primary");
       own.disabled = true;
-      card.append(own, el("p", "muted", "ข้อความของคุณเอง ตรวจไม่ได้"));
+      card.append(own, tr(el("p", "muted"), "rq.own"));
     } else if (lock && item.lockedByMe) {
       card.appendChild(decisionForm(item, lock, errorBox));
     } else {
       if (item.lockedByMe) {
         card.appendChild(
-          el(
-            "p",
-            "muted",
-            `คุณล็อกข้อความนี้ไว้ (ถึง ${formatTime(item.lockExpiresAt)}) แต่หน้านี้ไม่มี token แล้ว ล็อกใหม่เพื่อตรวจต่อ`
-          )
+          tr(el("p", "muted"), "rq.lockedByMe", { time: formatTime(item.lockExpiresAt) })
         );
       }
       card.appendChild(
         button(
-          item.lockedByMe ? "ล็อกใหม่เพื่อตรวจต่อ" : "ล็อกเพื่อตรวจ",
+          item.lockedByMe ? "rq.relock" : "rq.lock",
           () =>
             run(async () => {
               const res = await call.lockMessage({ messageId: item.id });
@@ -334,7 +356,7 @@ async function refresh({ keepMessage = false } = {}) {
 
   if (items.length === 0) {
     listEl.replaceChildren();
-    showMessage("ไม่มีข้อความรออนุมัติ", "info");
+    showKey("rq.empty", "info");
     return;
   }
   render(items);
@@ -342,7 +364,7 @@ async function refresh({ keepMessage = false } = {}) {
 }
 
 async function loadQueue() {
-  showMessage("กำลังโหลด…", "info");
+  showKey("common.loading", "info");
   try {
     await refresh();
   } catch (err) {
@@ -350,8 +372,8 @@ async function loadQueue() {
     const denied = err && err.code === "functions/permission-denied";
     showMessage(
       denied
-        ? "ไม่มีสิทธิ์ตรวจข้อความ — บัญชีนี้ต้องมีเอกสาร users/{uid} ที่ status เป็น active และมีบทบาท lecturer หรือ admin"
-        : `โหลดข้อมูลไม่สำเร็จ: ${errorText(err)}`,
+        ? t("rq.denied")
+        : t("dash.loadFailed", { message: errorText(err) }),
       "error"
     );
     console.error(err);
@@ -367,10 +389,7 @@ async function main() {
     try {
       ({ firebaseConfig: config } = await import("./firebase-config.js"));
     } catch {
-      showMessage(
-        "ไม่พบ firebase-config.js — คัดลอก firebase-config.example.js เป็น firebase-config.js แล้ววางค่า firebaseConfig ของเว็บแอป (หรือเปิดด้วย #emulator เพื่อใช้ emulator)",
-        "error"
-      );
+      showMessage(t("rq.noConfig"), "error");
       return;
     }
   }
