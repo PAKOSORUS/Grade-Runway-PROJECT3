@@ -79,6 +79,18 @@
     details.round .risk { color: var(--status-danger-text); }
     details.round .ok { color: var(--status-ok-text); }
     details.round .body { padding: 8px 0 0 16px; }
+    .sim-row { padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+    .sim-row:last-child { border-bottom: 0; }
+    .sim-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+    .sim-badge { margin: 4px 0 8px; }
+    .sim-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .sim-actions button { padding: 4px 12px; }
+    .sim-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+    .sim-form-grid label.field { max-width: none; }
+    #simCancel { background: var(--color-bg-surface); color: var(--color-brand); border: 1px solid var(--color-brand); }
+    #simCancel:hover { background: var(--color-bg-page); }
+    #simFormError { color: var(--status-danger-text); font-weight: 600; margin-top: 8px; }
+    #simVerdict { margin: 12px 0 0; }
     #mode { background: var(--status-warn-bg); border: 1px solid var(--status-warn-line); color: var(--status-warn-text); padding: 8px 12px; border-radius: 4px; margin: 0 0 16px; font-size: 0.875rem; }
     #login { display: grid; gap: 12px; max-width: 360px; }
     #who { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 0.875rem; }
@@ -99,6 +111,37 @@
     <p id="mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
     <div id="who" hidden><span id="whoText"></span><button id="logout" type="button">ออกจากระบบ</button></div>
     <div id="message" class="info" role="status">กำลังโหลด…</div>
+
+    <section class="card" id="simCard" aria-labelledby="h-sim" hidden>
+      <h2 id="h-sim">Runway Simulator</h2>
+      <p class="note">กรอกวิชาและเกรดที่คาดว่าจะได้ แล้วดูเกรดเฉลี่ยและเกรดที่ต้องได้ในวิชาที่เหลือเพื่อไม่ให้เข้าเงื่อนไขเสี่ยง — กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย</p>
+      <div id="simUnavailable" class="banner danger" role="alert" hidden></div>
+      <div id="simBody">
+        <p class="note" id="simPrivacy">
+          ระบบเก็บชื่อวิชา หน่วยกิต และเกรดที่คุณกรอก เห็นได้เฉพาะคุณเอง (ครูที่ปรึกษา อาจารย์ผู้ตรวจ และผู้ดูแลระบบไม่เห็น)
+          ใช้กับตัวจำลองนี้เท่านั้น ไม่ถูกนำไปประเมินความเสี่ยงอย่างเป็นทางการ และคุณแก้หรือลบได้ทุกเมื่อ
+        </p>
+        <form id="simForm" novalidate>
+          <div class="sim-form-grid">
+            <label class="field">ชื่อวิชา <input id="simName" type="text" maxlength="100" autocomplete="off"></label>
+            <label class="field">หน่วยกิต <input id="simCredits" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
+            <label class="field">เกรด <select id="simGrade"></select></label>
+            <div><button id="simSave" type="submit">เพิ่มวิชา</button> <button id="simCancel" type="button" hidden>ยกเลิกการแก้ไข</button></div>
+          </div>
+          <div id="simFormError" role="alert" hidden></div>
+        </form>
+        <div id="simCourseList" style="margin-top:12px"></div>
+        <div id="simResult" aria-live="polite" style="margin-top:16px">
+          <div class="grid">
+            <div class="tile"><div class="label">เกรดเฉลี่ย (คิดแบบเดียวกับเกณฑ์ความเสี่ยง)</div><div class="value" id="simMean">-</div></div>
+            <div class="tile"><div class="label">เกณฑ์เสี่ยงเกรด (ตั้งโดยผู้ดูแลระบบ)</div><div class="value" id="simThreshold">-</div></div>
+            <div class="tile"><div class="label">วิชาที่ยังไม่มีเกรด</div><div class="value" id="simRemaining">0</div></div>
+          </div>
+          <p class="note" style="margin:8px 0 0">GPA ถ่วงหน่วยกิต (ตัวเลขเสริม ไม่ใช้ตัดสินความเสี่ยง): <strong id="simWeighted">-</strong></p>
+          <div id="simVerdict" class="banner warn" role="status"></div>
+        </div>
+      </div>
+    </section>
 
     <div id="chatApp" hidden>
       <section class="card" aria-labelledby="h-send">

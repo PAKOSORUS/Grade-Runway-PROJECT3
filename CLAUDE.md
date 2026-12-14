@@ -49,7 +49,8 @@ npm run emulators                                           # เปิด emula
 | `chatMessages` | `senderId`, `senderName`, `content`, `status`, `sentAt`, `resubmitOfId`, `decision {reviewerId, outcome, negative, reason, at}`, `aiSuggestion {topic, cautions[], addressedPreviousReason}` + `aiSuggestionAt`/`aiSuggestionBy` (สรุป AI ล่าสุด เขียนทับได้ ผ่าน `saveAiSummary` เท่านั้น ห้ามส่งให้ student) |
 | `chatMessages/{id}/aiLog` | `input` (เฉพาะ `content` + `previous {content, reason}` ไม่มีชื่อ/id), `output`, `model`, `savedBy`, `createdAt` เพิ่มอย่างเดียวต่อการเรียก AI หนึ่งครั้ง ไม่มี rule ใดตรงกัน client ถูกปฏิเสธทั้งหมด |
 | `reviewLocks/{messageId}` | `holderId`, `token`, `expiresAt` (มีเฉพาะตอนถูกล็อก) |
-| `auditEvents` | `type` (`lock`, `resubmit`, `review_decision`, `decision_rejected`, `unlock_manual`, `unlock_expired`, `ai_summary`), `at` |
+| `auditEvents` | `type` (`lock`, `resubmit`, `review_decision`, `decision_rejected`, `unlock_manual`, `unlock_expired`, `ai_summary`, `course_save`, `course_delete`), `at` |
+| `selfReportedCourses` | `learnerId`, `name`, `credits`, `grade` (0-4.0 ตามสเกล หรือ `null` = ยังไม่มีเกรด), `source` (`self-reported` เสมอ), `createdAt`, `updatedAt` นักศึกษากรอกเอง ยังไม่ยืนยันกับมหาวิทยาลัย ใช้กับ Runway Simulator เท่านั้น `risk.js` ห้ามอ่าน (`lib/courses.js`: `listMyCourses`, `saveMyCourse`, `deleteMyCourse` เฉพาะ `student` เจ้าของแถว เพดาน 12 หน่วยกิตต่อวิชา 50 วิชาต่อคน) |
 | `configChangeAudits` | `category` (`account`, `advisorAssignment`, `systemPolicy`, `threshold`), `action`, `targetId`, `actorId`, `before`, `after`, `at` |
 | `notifications` | `recipientId`, `type` (`message_rejected`, `decision_rejected`, `risk`, `syncFailed`), `reason`, `read`, `at` |
 | `eligibilityResults/{learnerId}` | `eligible` (โค้ดอ่านอย่างเดียว ยังไม่มีโค้ดที่เขียน ข้อมูลมาจาก seed) |

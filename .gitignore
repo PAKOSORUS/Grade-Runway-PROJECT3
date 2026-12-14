@@ -16,3 +16,7 @@ web/shared/openrouter-config.js
 tests/e2e/node_modules/
 tests/e2e/.pw-output/
 tests/e2e/playwright-report/
+
+# local tooling / scratch
+.claude/launch.json
+.test-out.txt
