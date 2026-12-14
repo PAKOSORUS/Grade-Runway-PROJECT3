@@ -6,6 +6,7 @@
 // convenience: the Backend still decides every permission.
 import { PAGES, canEnter, homePage, pagesFor } from "./roles.js";
 import { goToLogin, emulatorHash } from "./nav.js";
+import { t, onLangChange } from "./i18n.js";
 
 const REDIRECT_DELAY_MS = 1500;
 
@@ -17,8 +18,12 @@ const ICONS = {
   group: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
 };
 
-// Thai names of the roles, shown under the user's e-mail in the header.
-const ROLE_LABELS = { admin: "ผู้ดูแลระบบ", lecturer: "อาจารย์ผู้ตรวจ", advisor: "อาจารย์ที่ปรึกษา", student: "นักศึกษา" };
+// Names of the roles (i18n keys role.<name>), shown under the user's e-mail in the header.
+const ROLE_KEYS = ["admin", "lecturer", "advisor", "student"];
+const roleLabel = (r) => (ROLE_KEYS.includes(r) ? t(`role.${r}`) : r);
+
+// Roles and page of the last renderNav, so a language switch can redraw the menu.
+let shown = null;
 
 function iconSpan(key) {
   const span = document.createElement("span");
@@ -62,10 +67,10 @@ function renderBreadcrumb(roles, currentKey) {
 
   const crumb = document.createElement("nav");
   crumb.className = "breadcrumb";
-  crumb.setAttribute("aria-label", "เส้นทางหน้า");
+  crumb.setAttribute("aria-label", t("crumb.label"));
   const homeLink = document.createElement("a");
   homeLink.href = home.href + emulatorHash();
-  homeLink.textContent = "หน้าหลัก";
+  homeLink.textContent = t("crumb.home");
   const sep = document.createElement("span");
   sep.className = "breadcrumb-sep";
   sep.setAttribute("aria-hidden", "true");
@@ -73,25 +78,26 @@ function renderBreadcrumb(roles, currentKey) {
   const here = document.createElement("span");
   here.className = "breadcrumb-current";
   here.setAttribute("aria-current", "page");
-  here.textContent = current.label;
+  here.textContent = t(current.labelKey);
   crumb.append(homeLink, sep, here);
   h1.before(crumb);
 }
 
 // Sidebar with one link per page the roles may open; the current page is not a link.
 export function renderNav(roles, currentKey) {
+  shown = { roles, currentKey };
   renderBreadcrumb(roles, currentKey);
   const nav = document.getElementById("nav");
   if (!nav) return;
   nav.replaceChildren();
-  nav.setAttribute("aria-label", "เมนูหลัก");
+  nav.setAttribute("aria-label", t("nav.menu"));
 
   const group = document.createElement("div");
   group.className = "nav-group";
   const title = document.createElement("div");
   title.className = "nav-group-title";
   title.innerHTML = ICONS.group;
-  title.append("เมนูหลัก");
+  title.append(t("nav.menu"));
   group.appendChild(title);
 
   for (const p of pagesFor(roles)) {
@@ -101,7 +107,7 @@ export function renderNav(roles, currentKey) {
     else item.href = p.href + emulatorHash();
     item.append(iconSpan(p.key));
     const label = document.createElement("span");
-    label.textContent = p.label;
+    label.textContent = t(p.labelKey);
     item.appendChild(label);
     group.appendChild(item);
   }
@@ -117,9 +123,13 @@ export function renderNav(roles, currentKey) {
   const roleEl = document.getElementById("whoRole");
   if (roleEl) {
     const list = Array.isArray(roles) ? roles : [];
-    roleEl.textContent = list.map((r) => ROLE_LABELS[r] ?? r).join(" · ");
+    roleEl.textContent = list.map(roleLabel).join(" · ");
   }
 }
+
+onLangChange(() => {
+  if (shown) renderNav(shown.roles, shown.currentKey);
+});
 
 function hideNav() {
   const nav = document.getElementById("nav");
@@ -145,7 +155,7 @@ export async function enterPage({ page, getProfile, showMessage }) {
       return null;
     }
     console.error(err);
-    showMessage(`ตรวจสิทธิ์ไม่สำเร็จ: ${(err && err.message) || err}`, "error");
+    showMessage(t("guard.checkFailed", { message: (err && err.message) || err }), "error");
     return null;
   }
 
@@ -156,10 +166,10 @@ export async function enterPage({ page, getProfile, showMessage }) {
 
   const home = homePage(roles);
   if (!home) {
-    showMessage("บัญชีนี้ยังไม่มีบทบาทที่เข้าหน้าใดได้ กรุณาติดต่อผู้ดูแลระบบ", "error");
+    showMessage(t("guard.noRole"), "error");
     return null;
   }
-  showMessage(`ไม่มีสิทธิ์เข้าหน้านี้ กำลังพาไปหน้า${home.label}ของคุณ…`, "error");
+  showMessage(t("guard.denied", { page: t(home.labelKey) }), "error");
   setTimeout(() => location.replace(home.href + emulatorHash()), REDIRECT_DELAY_MS);
   return null;
 }

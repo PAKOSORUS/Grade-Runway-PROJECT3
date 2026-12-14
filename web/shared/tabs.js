@@ -10,7 +10,12 @@
 // `hidden`); a MutationObserver keeps the bar in step. With fewer than two
 // tabs on offer the whole bar is hidden.
 
+import { t, onLangChange } from "./i18n.js";
+
 const OFF = "tab-off";
+
+// Tab text: the i18n key in data-tab-key when present, else data-tab as written.
+const label = (panel) => (panel.dataset.tabKey ? t(panel.dataset.tabKey) : panel.dataset.tab);
 
 function init(bar) {
   const root = bar.closest("main") ?? document;
@@ -26,7 +31,7 @@ function init(bar) {
     btn.type = "button";
     btn.className = "pill-tab";
     btn.setAttribute("role", "tab");
-    btn.textContent = panel.dataset.tab;
+    btn.textContent = label(panel);
     btn.id = `pill-tab-${i}`;
     if (!panel.id) panel.id = `pill-panel-${i}`;
     btn.setAttribute("aria-controls", panel.id);
@@ -70,6 +75,7 @@ function init(bar) {
     if (next) { e.preventDefault(); select(tabs.indexOf(next)); }
   });
 
+  onLangChange(() => tabs.forEach((x) => { x.btn.textContent = label(x.panel); }));
   new MutationObserver(render).observe(root, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
   render();
 }

@@ -7,9 +7,10 @@
 // Order matters: it is the FR-29 home-page order (admin, then lecturer, then
 // everyone else), and the order of the menu links.
 export const PAGES = [
-  { key: "admin", href: "../admin/", label: "ผู้ดูแลระบบ", roles: ["admin"] },
-  { key: "review-queue", href: "../review-queue/", label: "ตรวจข้อความ", roles: ["lecturer", "admin"] },
-  { key: "dashboard", href: "../dashboard/", label: "แดชบอร์ด", roles: ["student", "advisor"] },
+  // labelKey is a key in i18n.js (the UI translates it; this file stays DOM- and import-free)
+  { key: "admin", href: "../admin/", labelKey: "nav.admin", roles: ["admin"] },
+  { key: "review-queue", href: "../review-queue/", labelKey: "nav.review-queue", roles: ["lecturer", "admin"] },
+  { key: "dashboard", href: "../dashboard/", labelKey: "nav.dashboard", roles: ["student", "advisor"] },
 ];
 
 const list = (roles) => (Array.isArray(roles) ? roles : []);

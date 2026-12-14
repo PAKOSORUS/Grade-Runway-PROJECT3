@@ -87,7 +87,7 @@
         <div class="pill-tabs" data-tabs></div>
 
         <div id="forms" hidden>
-          <div data-tab="เข้าสู่ระบบ">
+          <div data-tab="เข้าสู่ระบบ" data-tab-key="tab.login.signin">
             <form id="loginForm">
               <label class="field">อีเมล <input id="email" type="email" autocomplete="username" placeholder="name@school.example" required></label>
               <label class="field">รหัสผ่าน
@@ -103,7 +103,7 @@
             <p class="login-foot">ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบ</p>
           </div>
 
-          <div data-tab="สมัครบัญชี">
+          <div data-tab="สมัครบัญชี" data-tab-key="tab.login.signup">
             <form id="signupForm">
               <label class="field">ชื่อ <input id="sName" type="text" autocomplete="name" maxlength="100" placeholder="ชื่อ-นามสกุล" required></label>
               <label class="field">อีเมล <input id="sEmail" type="email" autocomplete="username" placeholder="name@school.example" required></label>
@@ -143,6 +143,7 @@
       </section>
     </div>
   </main>
+  <script type="module" src="../shared/i18n-dom.js"></script>
   <script type="module" src="../shared/tabs.js"></script>
   <script type="module" src="../shared/password-toggle.js"></script>
   <script type="module" src="./app.js"></script>

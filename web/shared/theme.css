@@ -318,3 +318,14 @@ body.page-login #mode::before { content: ""; width: 8px; height: 8px; border-rad
   }
 }
 tbody td { vertical-align: middle; }
+
+/* EN | TH language switch in the header (built by i18n-dom.js) */
+.lang-switch { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+.lang-switch ~ #who { margin-left: 12px; }
+body > header .lang-switch .lang-btn {
+  background: transparent; color: var(--color-text-muted); border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; box-shadow: none; min-height: 0; padding: 2px 6px; font-size: 0.875rem; font-weight: 500;
+}
+body > header .lang-switch .lang-btn:hover { background: transparent; color: var(--color-brand); }
+body > header .lang-switch .lang-btn[aria-pressed="true"] { color: var(--color-brand); border-bottom-color: var(--color-brand); font-weight: 600; }
+.lang-sep { color: var(--color-border); }

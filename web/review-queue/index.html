@@ -105,7 +105,7 @@
 </head>
 <body>
   <header>
-    <button id="navToggle" class="nav-toggle" type="button" aria-label="เปิด/ปิดเมนู" aria-controls="nav" aria-expanded="false" hidden>
+    <button id="navToggle" class="nav-toggle" type="button" aria-label="เปิด/ปิดเมนู" data-i18n-aria-label="nav.toggle" aria-controls="nav" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
     <div class="brand">
@@ -119,7 +119,7 @@
       <span class="who-divider" aria-hidden="true"></span>
       <span class="who-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
       <span class="who-text"><span id="whoText"></span><span id="whoRole"></span></span>
-      <button id="logout" type="button">ออกจากระบบ</button>
+      <button id="logout" type="button" data-i18n="auth.logout">ออกจากระบบ</button>
     </div>
   </header>
   <nav id="nav" hidden></nav>
@@ -135,6 +135,7 @@
       <div id="list"></div>
     </div>
   </main>
+  <script type="module" src="../shared/i18n-dom.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
