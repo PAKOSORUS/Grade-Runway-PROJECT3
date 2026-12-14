@@ -28,7 +28,7 @@ test.beforeEach(async () => {
     };
     for (const [id, u] of Object.entries(users)) await db.doc(`users/${id}`).set({ name: id, ...u });
     await db.doc("chatMessages/m1").set({ senderName: "S", content: "x", status: "pending" });
-    for (const p of ["reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu"]) {
+    for (const p of ["reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu", "selfReportedCourses/c1"]) {
       await db.doc(p).set({ v: 1 });
     }
   });
@@ -88,4 +88,21 @@ test("chatMessages/{id}/aiLog is closed to every client, reviewers included; aiS
     await assertFails(db.doc("chatMessages/m1").update({ aiSuggestion: { topic: "x" } }));
   }
   await assertFails(anon().doc("chatMessages/m1/aiLog/l1").get());
+});
+
+test("selfReportedCourses: no client reads or writes it, not even its owner or an admin", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc("selfReportedCourses/c2").set({ learnerId: "stu", name: "A", credits: 3, grade: 4, source: "self-reported" });
+  });
+  for (const uid of ["stu", "adv", "lec", "adm", "off", "ghost"]) {
+    const db = as(uid);
+    await assertFails(db.doc("selfReportedCourses/c2").get());
+    await assertFails(db.collection("selfReportedCourses").where("learnerId", "==", "stu").get());
+    await assertFails(db.collection("selfReportedCourses").get());
+    await assertFails(db.doc("selfReportedCourses/new").set({ learnerId: uid, name: "x", credits: 1, grade: 4, source: "self-reported" }));
+    await assertFails(db.doc("selfReportedCourses/c2").update({ grade: 0 }));
+    await assertFails(db.doc("selfReportedCourses/c2").delete());
+  }
+  await assertFails(anon().doc("selfReportedCourses/c2").get());
+  await assertFails(anon().doc("selfReportedCourses/c9").set({ name: "x" }));
 });

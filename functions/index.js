@@ -13,6 +13,7 @@ const risk = require("./lib/risk");
 const situation = require("./lib/situation");
 const sync = require("./lib/sync");
 const register = require("./lib/register");
+const courses = require("./lib/courses");
 
 initializeApp();
 const db = getFirestore();
@@ -42,6 +43,10 @@ exports.decideMessage = wrap(chat.decideMessage);
 exports.releaseLock = wrap(chat.releaseLock);
 exports.saveAiSummary = wrap(chat.saveAiSummary);
 // releaseExpiredLocks is internal; a scheduler will call it in phase 5.
+exports.listMyCourses = wrap(courses.listMyCourses);
+exports.saveMyCourse = wrap(courses.saveMyCourse);
+exports.deleteMyCourse = wrap(courses.deleteMyCourse);
+
 exports.registerSelf = wrap(register.registerSelf);
 exports.getMyProfile = wrap(register.getMyProfile);
 exports.upsertUser = wrap(accounts.upsertUser);

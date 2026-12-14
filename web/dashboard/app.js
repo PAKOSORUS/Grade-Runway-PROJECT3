@@ -24,6 +24,7 @@ import {
 
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
+import { loadSimulator } from "./simulator-ui.js";
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
@@ -397,7 +398,7 @@ async function main() {
     connectFunctionsEmulator(functions, "127.0.0.1", 5001);
     $("mode").hidden = false;
   }
-  for (const name of ["getLearnerSituation", "getLearnerHistory", "listMyLearners", "getMyProfile", "sendMessage", "listMyMessages", "listApprovedMessages", "resubmitMessage"]) {
+  for (const name of ["getLearnerSituation", "getLearnerHistory", "listMyLearners", "getMyProfile", "sendMessage", "listMyMessages", "listApprovedMessages", "resubmitMessage", "listMyCourses", "saveMyCourse", "deleteMyCourse"]) {
     call[name] = httpsCallable(functions, name);
   }
   $("sendForm").addEventListener("submit", sendAdvice);
@@ -408,6 +409,7 @@ async function main() {
   onAuthStateChanged(auth, async (user) => {
     $("app").hidden = true;
     $("chatApp").hidden = true;
+    $("simCard").hidden = true;
     if (!user) {
       goToLogin();
       return;
@@ -419,6 +421,7 @@ async function main() {
     if (!roles) return;
     loadAll(roles);
     loadChat(roles);
+    loadSimulator(call, roles);
   });
 }
 

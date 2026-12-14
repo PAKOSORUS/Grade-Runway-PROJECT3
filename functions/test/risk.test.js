@@ -392,3 +392,48 @@ test("history uses the same access scope as the situation view", async () => {
   assert.equal(await code(situation.getLearnerHistory(db, ADMIN, { learnerId: "stu-1" })), "permission-denied");
   assert.equal(await code(situation.getLearnerHistory(db, null, { learnerId: "stu-1" })), "unauthenticated");
 });
+
+// ---- grade threshold handed to the learner (Runway Simulator) ----
+
+test("situation returns gradeThreshold null when no grade rule exists, even for other rule kinds", async () => {
+  await rule("r-att", "attendance", "เข้าเรียนต่ำ", 80);
+  const v = await situation.getLearnerSituation(db, S1, {});
+  assert.equal(v.gradeThreshold, null);
+});
+
+test("situation returns the grade threshold, taken from riskThresholdRules and not from code", async () => {
+  await rule("r-g", "grade", "เกรดต่ำ", 2.25);
+  const v = await situation.getLearnerSituation(db, S1, {});
+  assert.deepEqual(v.gradeThreshold, { value: 2.25, rules: [{ ruleId: "r-g", name: "เกรดต่ำ", threshold: 2.25 }] });
+  await rule("r-g", "grade", "เกรดต่ำ", 1.75);
+  assert.equal((await situation.getLearnerSituation(db, S1, {})).gradeThreshold.value, 1.75);
+});
+
+test("with several grade rules the effective threshold is the highest (risk.js flags below ANY rule)", async () => {
+  await rule("r-a", "grade", "ต่ำมาก", 1.5);
+  await rule("r-b", "grade", "ต่ำ", 2.5);
+  await rule("r-c", "attendance", "เข้าเรียน", 80);
+  const v = await situation.getLearnerSituation(db, S1, {});
+  assert.equal(v.gradeThreshold.value, 2.5);
+  assert.deepEqual(v.gradeThreshold.rules.map((r) => r.ruleId).sort(), ["r-a", "r-b"]);
+  // same rule set decides risk: 2.0 is below 2.5 but not below 1.5
+  const res = risk.evaluate({ grades: [{ period: "p1", grade: 2.0 }], rules: [R("grade", 1.5, "r-a"), R("grade", 2.5, "r-b")] });
+  assert.deepEqual(res.findings.map((f) => f.ruleId), ["r-b"]);
+});
+
+test("gradeThreshold is sent even before the first successful sync, and access rules are unchanged", async () => {
+  await rule("r-g", "grade", "เกรดต่ำ", 2);
+  await db.doc("syncState/current").set({ status: "waiting" });
+  const v = await situation.getLearnerSituation(db, S1, {});
+  assert.equal(v.dataStatus, "waiting");
+  assert.equal(v.gradeThreshold.value, 2);
+  assert.equal(await code(situation.getLearnerSituation(db, S2, { learnerId: "stu-1" })), "permission-denied");
+  assert.equal(await code(situation.getLearnerSituation(db, ADMIN, { learnerId: "stu-1" })), "permission-denied");
+});
+
+test("a grade rule without a name, or with a bad threshold, does not break the situation view", async () => {
+  await db.collection("riskThresholdRules").doc("r-noname").set({ variable: "grade", threshold: 2 });
+  await db.collection("riskThresholdRules").doc("r-bad").set({ variable: "grade", name: "bad", threshold: "high" });
+  const v = await situation.getLearnerSituation(db, S1, {});
+  assert.deepEqual(v.gradeThreshold, { value: 2, rules: [{ ruleId: "r-noname", name: "", threshold: 2 }] });
+});

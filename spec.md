@@ -2,11 +2,14 @@
 
 เขียนจากโค้ดจริงเท่านั้น (`functions/`, `web/`, `firebase/`, `firestore.indexes.json`) อ้างไฟล์ต้นทางท้ายแต่ละหัวข้อ ส่วนที่โค้ดยังไม่มีแต่ spec ในเอกสารระบุไว้ แยกไว้ที่หัวข้อ 8 ไม่ปะปนกับสิ่งที่ทำงานได้จริง
 
+> **บันทึกการแก้ไข 2026-12-14:** เพิ่มฟีเจอร์ Runway Simulator ตามคำสั่งของผู้ใช้ ซึ่งแก้ `functions/` และเพิ่ม collection ใหม่ ขัดกับข้อความเดิมที่ว่า Module นี้ "ห้ามแก้ backend" จึงแก้หัวข้อ 1, 2, 3, 4.11, 5.3, 8.1, 8.2 และเพิ่ม 8.5 ให้ตรงกับโค้ดจริง เหตุผลและขอบเขตอยู่ที่ 8.5 งานแชทเดิม (8.2 งาน A และ B) ไม่เปลี่ยน
+
 ## 1. ขอบเขตของ Module
 
 **สิ่งที่ Module นี้ทำ** (ตามที่เลือก)
 1. แชทแนะนำที่ผ่านการตรวจ: นักศึกษาส่งข้อความ → ข้อความอยู่สถานะ `pending` → อาจารย์/admin ล็อก ระบุเชิงลบ/ไม่เชิงลบ แล้วอนุมัติหรือปฏิเสธ (ปฏิเสธต้องมีเหตุผล) → ข้อความที่อนุมัติแล้วเท่านั้นเข้า "ห้องรวม"
 2. ระบบบัญชี/ล็อกอินเท่าที่แชทต้องใช้: สมัครเอง, เข้าสู่ระบบ, ออกจากระบบ, รั้วหน้าตามบทบาท, Admin กำหนดบทบาท/เปิด-ปิดบัญชี
+3. (เพิ่ม 2026-12-14) Runway Simulator สำหรับนักศึกษาใน `/dashboard/`: นักศึกษากรอกรายวิชาเอง (ยังไม่ยืนยันกับมหาวิทยาลัย) แล้วจำลองเกรดเฉลี่ยเทียบเกณฑ์เกรดที่ Admin ตั้ง รายละเอียดที่หัวข้อ 8.5
 
 **สถานะการรันจริง:** ทดสอบกับ Firebase emulator เท่านั้น Cloud Functions ยังไม่ได้ deploy (deploy แล้วเฉพาะ Hosting, Firestore Rules, Indexes) ตาม `CLAUDE.md`
 
@@ -27,6 +30,7 @@
 - **ผู้ตรวจห้ามตรวจข้อความที่ตัวเองส่ง** `lockMessage`, `decideMessage`, `saveAiSummary` ปฏิเสธ `permission-denied` "ตรวจข้อความที่ตัวเองส่งไม่ได้" ไม่ว่าถือบทบาทอะไร (`chat.js` `SELF_REVIEW`)
 - **ผู้ตรวจ (`lecturer`/`admin`) ส่งข้อความหรืออ่านห้องรวมไม่ได้ถ้าไม่มีบทบาท `student`** (`requireRole(["student"])`)
 - Admin ถอนสิทธิ์ `admin` หรือปิดบัญชีของตัวเองไม่ได้ (`accounts.js` → `failed-precondition`)
+- **รายวิชาที่กรอกเองสำหรับ Runway Simulator (`selfReportedCourses`) เห็นและแก้ได้เฉพาะ `student` เจ้าของแถว** (`courses.js` `requireRole(["student"])`) `advisor`, `lecturer`, `admin` ไม่เห็นและเรียกไม่ได้ (ดู 8.5)
 
 แหล่ง: `functions/lib/access.js`, `chat.js`, `accounts.js`, `register.js`, `ACL.md`
 
@@ -37,7 +41,7 @@
 | หน้า | บทบาทที่เข้าได้ (`web/shared/roles.js`) | ส่วนที่อยู่ใน Module นี้ | callable ที่ใช้ |
 |---|---|---|---|
 | `/login/` | ทุกคน (ไม่ต้องล็อกอิน) | ฟอร์มเข้าสู่ระบบ · ฟอร์มสมัครบัญชีใหม่ · การ์ด "ลงทะเบียนให้เสร็จ" (มีบัญชีล็อกอินแต่ยังไม่มี `users/{uid}`) · การ์ด "ระบบหลังบ้านยังไม่เปิดใช้งาน" (backend ตอบไม่ได้/ไม่ถูก deploy) | `registerSelf`, `getMyProfile` |
-| `/dashboard/` (เฉพาะส่วนแชท) | `student`, `advisor` (ส่วนแชทแสดงเฉพาะ `student`) | การ์ด "ส่งข้อความแนะนำแนวทางการเรียน" (textarea + ปุ่มส่ง) · การ์ด "ข้อความของฉัน" แสดงป้ายสถานะ เวลา เนื้อหา เหตุผลที่ถูกปฏิเสธ และป้าย "ส่งใหม่จากข้อความที่ถูกปฏิเสธ" · **(งานที่ต้องทำ ดู 8.2)** การ์ดห้องรวม และปุ่ม "ส่งใหม่" ในข้อความที่ถูกปฏิเสธ | `sendMessage`, `listMyMessages` · งาน 8.2 เพิ่ม `listApprovedMessages`, `resubmitMessage` |
+| `/dashboard/` (เฉพาะส่วนแชท) | `student`, `advisor` (ส่วนแชทแสดงเฉพาะ `student`) | การ์ด "ส่งข้อความแนะนำแนวทางการเรียน" (textarea + ปุ่มส่ง) · การ์ด "ข้อความของฉัน" แสดงป้ายสถานะ เวลา เนื้อหา เหตุผลที่ถูกปฏิเสธ และป้าย "ส่งใหม่จากข้อความที่ถูกปฏิเสธ" · **(งานที่ต้องทำ ดู 8.2)** การ์ดห้องรวม และปุ่ม "ส่งใหม่" ในข้อความที่ถูกปฏิเสธ · **(เพิ่ม 2026-12-14, ดู 8.5)** การ์ด "Runway Simulator" เฉพาะ `student` | `sendMessage`, `listMyMessages` · งาน 8.2 เพิ่ม `listApprovedMessages`, `resubmitMessage` · Runway Simulator: `listMyCourses`, `saveMyCourse`, `deleteMyCourse`, `getLearnerSituation` (อ่าน `gradeThreshold`) |
 | `/review-queue/` | `lecturer`, `admin` | รายการข้อความ `pending` เรียงเก่าสุดก่อน ปุ่ม "ล็อกเพื่อตรวจ" → ฟอร์มตัดสิน (เลือกเชิงลบ/ไม่เชิงลบ, ช่องเหตุผล, ปุ่มอนุมัติ/ปฏิเสธ/ปลดล็อก, ปุ่ม "ให้ AI ช่วยวิเคราะห์", ปุ่ม "ให้ AI ช่วยสรุป") ข้อความของตัวเองแสดงแต่ปุ่มล็อกถูกปิด | `listReviewQueue`, `lockMessage`, `decideMessage`, `releaseLock`, `saveAiSummary`, `getMyProfile` |
 | `/admin/` (เฉพาะส่วนที่เกี่ยว) | `admin` | การ์ด "นโยบายระบบ" (ช่อง `showSenderName`, `lockDurationMinutes`) · การ์ด "บัญชีผู้ใช้" (uid, ชื่อ, อีเมล, สถานะ, เลือกบทบาท) · การ์ด "ประวัติการเปลี่ยนแปลง" (ตัวกรองหมวด `account`) | `setSystemPolicy`/`getSystemPolicy`, `upsertUser`, `listChangeAudits` |
 | `/shared/*` | — | `roles.js` (ตารางหน้า↔บทบาท), `nav.js` (`goHome`, `goToLogin` คง `#emulator`), `guard.js` (`enterPage` + เมนู), `ai.js` (เรียก OpenRouter จากเบราว์เซอร์) | — |
@@ -100,7 +104,11 @@ Security Rules (`firebase/firestore.rules`): `chatMessages` อ่านได�
 `lockDurationMinutes` (ตัวเลข > 0), `showSenderName` (boolean ค่าเริ่มต้นซ่อนชื่อ) ช่องอื่น (`syncIntervalMinutes`, `maxMissingImportPercent`) อยู่นอก Module
 
 ### 4.10 ดัชนี (`firestore.indexes.json`) ที่แชทใช้
+(Runway Simulator ไม่ต้องใช้ดัชนีเพิ่ม: query ใหม่ทุกตัวกรองด้วยการเท่ากับของช่องเดียว ได้ดัชนีช่องเดี่ยวอัตโนมัติ)
 `chatMessages`: (`status` ↑, `sentAt` ↑) สำหรับคิว, (`status` ↑, `sentAt` ↓) สำหรับห้องรวม, (`senderId` ↑, `sentAt` ↓) สำหรับ "ข้อความของฉัน" · `configChangeAudits`: (`category`, `at` ↓), (`targetId`, `at` ↓), (`category`, `targetId`, `at` ↓)
+
+### 4.11 `selfReportedCourses/{courseId}` (เพิ่ม 2026-12-14 สำหรับ Runway Simulator)
+`learnerId` (uid นักศึกษาเจ้าของ), `name` (1-100 ตัวอักษร), `credits` (> 0 และ ≤ 12), `grade` (หนึ่งใน 4, 3.5, 3, 2.5, 2, 1.5, 1, 0 หรือ `null` = ยังไม่มีเกรด), `source` (`"self-reported"` เสมอ กำหนดโดย backend), `createdAt`, `updatedAt` นักศึกษากรอกเอง ยังไม่ยืนยันกับมหาวิทยาลัย ใช้กับตัวจำลองเท่านั้น `risk.js` ไม่อ่าน (มีเทสต์คุม) จำกัด 50 วิชาต่อคน Rules ไม่มี match ของ collection นี้ จึงตกไป default deny (client อ่าน/เขียนไม่ได้แม้เป็น admin) การสร้าง แก้ ลบ บันทึก `auditEvents` ชนิด `course_save` (action `created`/`updated`) และ `course_delete` พร้อม `before`/`after` ใน transaction เดียวกัน
 
 ## 5. Operation (callable) และช่องบังคับ
 
@@ -130,6 +138,14 @@ Security Rules (`firebase/firestore.rules`): `chatMessages` อ่านได�
 | `listChangeAudits` (`history.js`) | `admin` | — (`limit` 1–200, `category`, `targetId` ไม่บังคับ) | อ่านอย่างเดียว ใหม่สุดก่อน |
 | `getSystemPolicy` / `setSystemPolicy` (`policy.js`) | `admin` | `setSystemPolicy` ต้องส่งอย่างน้อยหนึ่งช่อง | ไม่เขียนถ้าค่าไม่เปลี่ยน |
 
+### 5.3 Runway Simulator (เพิ่ม 2026-12-14, `functions/lib/courses.js`, `situation.js`)
+| Operation | ผู้เรียก | อินพุต | ผล |
+|---|---|---|---|
+| `listMyCourses` | `student` ที่ `active` | — | คืนรายวิชาของตนเอง (`courseId, name, credits, grade, source, updatedAt`) |
+| `saveMyCourse` | `student` | `name`, `credits` บังคับ · `grade` (ไม่ส่ง/`null` = ยังไม่มีเกรด) · `courseId` = แก้ ไม่ส่ง = สร้าง | แก้ได้เฉพาะของตนเอง (ของคนอื่น `permission-denied`, ไม่มี `not-found`) `learnerId`/`source` ไม่รับจากผู้เรียก เกิน 50 วิชา → `failed-precondition` ตรวจรูปแบบไม่ผ่าน → `invalid-argument` |
+| `deleteMyCourse` | `student` | `courseId` | ลบได้เฉพาะของตนเอง บันทึก audit `course_delete` |
+| `getLearnerSituation` (ช่องใหม่ `gradeThreshold`) | ตามสิทธิ์เดิม (`requireLearnerAccess` ไม่เปลี่ยน) | — | เพิ่มช่อง `gradeThreshold: {value, rules:[{ruleId,name,threshold}]}` หรือ `null` ถ้า Admin ไม่ได้ตั้งกฎ `grade` ใน `riskThresholdRules` `value` คือค่าสูงสุดของกฎเกรดทั้งหมด (ตรงกับ `risk.js` ที่ถือว่าเสี่ยงเมื่อต่ำกว่ากฎใดกฎหนึ่ง) ส่งเสมอแม้สถานะ `waiting` |
+
 ## 6. ค่าสถานะ
 - `chatMessages.status`: `pending` → `approved` | `rejected` (ครั้งเดียว ไม่ย้อน)
 - `decision.outcome`: `approve` | `reject`
@@ -158,12 +174,12 @@ Security Rules (`firebase/firestore.rules`): `chatMessages` อ่านได�
 ## 8. ขอบเขตงาน: ไม่ทำ / ต้องทำเพิ่ม / ส่งต่อ BACKLOG
 
 ### 8.1 ไม่ทำ (อยู่นอก Module ตามที่เลือก แต่มีอยู่ในโปรเจกต์)
-- ระบบติดตามความเสี่ยงของผู้เรียน: แดชบอร์ดสถานการณ์/ความเสี่ยง/คำแนะนำ/ประวัติแจ้งเตือน (`situation.js`, `risk.js`, ส่วนบนของ `/dashboard/`), มุมมองครูที่ปรึกษา (`listMyLearners`, `getLearnerProfile`, `learners.js`)
+- ระบบติดตามความเสี่ยงของผู้เรียน: แดชบอร์ดสถานการณ์/ความเสี่ยง/คำแนะนำ/ประวัติแจ้งเตือน (`situation.js`, `risk.js`, ส่วนบนของ `/dashboard/`; ข้อยกเว้นเดียวคือช่อง `gradeThreshold` ที่เพิ่มใน `getLearnerSituation` สำหรับ Runway Simulator ตาม 8.5 ส่วน `risk.js` ไม่ถูกแก้), มุมมองครูที่ปรึกษา (`listMyLearners`, `getLearnerProfile`, `learners.js`)
 - การนำเข้าข้อมูลการเรียนและซิงก์ (`sync.js`), กฎ threshold (`thresholds.js`)
 - การกำหนด/ยุติ/โอนความสัมพันธ์ครู-ผู้เรียน (`assignLearner`, `unassignLearner`, `transferLearner`, `listAssignments`)
 - ส่วนของ `/admin/` ที่ไม่เกี่ยวกับบัญชี/ล็อก: threshold, นำเข้าข้อมูล, รอบซิงก์, ความสัมพันธ์ครู-ผู้เรียน, ช่อง `syncIntervalMinutes`/`maxMissingImportPercent`
 
-### 8.2 งานที่ต้องทำใน Module นี้ (หน้าจออย่างเดียว — **ห้ามแก้ backend**)
+### 8.2 งานที่ต้องทำใน Module นี้ (หน้าจออย่างเดียว — **ห้ามแก้ backend** เฉพาะงาน A และ B นี้ ข้อกำหนดของ Runway Simulator อยู่ที่ 8.5)
 ทั้งสองงานแก้เฉพาะ `web/dashboard/` (`index.html`, `app.js`) ส่วนแชท ห้ามแก้ `functions/`, `firebase/firestore.rules` หรือ `firestore.indexes.json` เพราะ backend และเทสต์ของทั้งสอง operation มีอยู่แล้ว (`chat.js`, `chat.test.js`) ต้องเพิ่มชื่อ callable ลงรายการ `httpsCallable` ในหน้านี้ (ตอนนี้มีแค่ `sendMessage`, `listMyMessages`) และแสดงเฉพาะส่วนแชทให้บัญชีที่มีบทบาท `student` เหมือนเดิม
 
 **งาน A — หน้าห้องรวม** (ส่วนแชทของ `/dashboard/`)
@@ -194,3 +210,22 @@ Security Rules (`firebase/firestore.rules`): `chatMessages` อ่านได�
 - เกณฑ์ SLA การตรวจและการแจ้งผู้ส่งเมื่ออนุมัติ: spec ยังไม่กำหนด โค้ดไม่ทำ
 - **Cloud Functions ยังไม่ได้ deploy** (โปรเจกต์อยู่แผน Spark) deploy แล้วเฉพาะ Hosting, Firestore Rules และ Indexes ฟีเจอร์ของ Module นี้ที่เรียก backend จึงทดสอบกับ emulator เท่านั้น หน้าเว็บบน Hosting จริงจะขึ้น "ระบบหลังบ้านยังไม่เปิดใช้งาน" ที่หน้า login
 - **คีย์ AI ยังอยู่ฝั่งเบราว์เซอร์** ไม่ย้ายไปให้ Cloud Function เรียก OpenRouter ใน Module นี้ (ดู 8.3)
+
+### 8.5 Runway Simulator (เพิ่ม 2026-12-14 ตามคำสั่งของผู้ใช้)
+
+**ทำไมแก้ spec:** ผู้ใช้สั่งเพิ่มฟีเจอร์นี้และยกเลิกข้อจำกัด "ห้ามเขียน Firestore / ห้ามสร้าง callable / แก้เฉพาะ `web/dashboard/`" ของงานเดิม เพราะฟีเจอร์ต้องใช้กับระบบจริงที่ยังไม่มีข้อมูลเกรดจากมหาวิทยาลัย นักศึกษาจึงกรอกรายวิชาเองไปก่อน ข้อความเดิมใน 1, 2, 3, 8.1 และ 8.2 ที่ระบุว่า Module นี้ไม่แตะ backend/ความเสี่ยง จึงถูกแก้ให้ตรงกับโค้ดจริง งานแชท (8.2 งาน A และ B) ไม่เปลี่ยน
+
+**ขอบเขต (ตามที่อนุมัติ)**
+- นักศึกษา (`student`) บันทึก แก้ ลบรายวิชาของตนเอง (ชื่อวิชา หน่วยกิต เกรดหรือ "ยังไม่มีเกรด") ผ่าน `listMyCourses`, `saveMyCourse`, `deleteMyCourse` เก็บที่ `selfReportedCourses` (4.11) ทุกแถว `source: "self-reported"` และหน้าเว็บแสดงป้าย "กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย"
+- เห็นและแก้ได้เฉพาะนักศึกษาเจ้าของ (ไม่ให้ `advisor`, `lecturer`, `admin` เห็น) บันทึก audit ใน `auditEvents` ใน transaction เดียวกัน เพดาน 12 หน่วยกิตต่อวิชา และ 50 วิชาต่อคน
+- เกณฑ์เกรดมาจากกฎ `grade` ใน `riskThresholdRules` ที่ Admin ตั้งในหน้า `/admin/` (หน้า Admin สร้างกฎเกรดได้อยู่แล้ว) ส่งให้หน้าเว็บผ่าน `getLearnerSituation.gradeThreshold` ไม่มีตัวเลขเกณฑ์ฝังในโค้ด ไม่มีช่องให้นักศึกษากรอกเกณฑ์เอง ถ้าไม่มีกฎแสดง "ยังไม่ได้ตั้งเกณฑ์"
+- การคำนวณ (`web/dashboard/simulator.js`): เฉลี่ยตรง ๆ ของเกรดในช่วงเดียวกันแบบเดียวกับ `risk.js` เป็นตัวหลัก (เสี่ยงเมื่อต่ำกว่าเกณฑ์) GPA ถ่วงหน่วยกิตเป็นตัวเลขเสริมที่ไม่ใช้ตัดสินความเสี่ยง สเกลเกรด A=4, B+=3.5, B=3, C+=2.5, C=2, D+=1.5, D=1, F=0
+- ข้อมูลที่กรอกเอง **ห้ามนำไปคำนวณความเสี่ยงอย่างเป็นทางการ**: `risk.js` ไม่ถูกแก้และไม่อ่าน collection นี้ (มีเทสต์ `functions/test/courses.test.js` คุม)
+- ไม่แก้ `firebase/firestore.rules` (default deny ครอบ collection ใหม่อยู่แล้ว มีเทสต์ใน `rules.test.js`) และไม่ต้องเพิ่มดัชนี (ดู 4.10)
+
+**ยังไม่ได้ทำ/ข้อจำกัด**
+- Cloud Functions ยังไม่ได้ deploy (แผน Spark) บนเว็บจริงการ์ดจะแสดง "เชื่อมต่อระบบไม่ได้ ใช้ตัวจำลองไม่ได้ในขณะนี้" ทดสอบกับ emulator เท่านั้น
+- ข้อห้ามใน `ACL.md` เรื่องข้อมูลจริงก่อนจบสัปดาห์ที่ 8 ยังมีผล ใช้บัญชีทดสอบและข้อมูลสมมติเท่านั้น
+- เมื่อได้ข้อมูลเกรดจากมหาวิทยาลัย ให้แทนข้อมูลที่กรอกเอง (ดู `BACKLOG.md` ข้อ 3.8b)
+
+แหล่ง: `functions/lib/courses.js`, `functions/lib/situation.js`, `web/dashboard/simulator.js`, `web/dashboard/simulator-ui.js`, `functions/test/courses.test.js`, `functions/test/simulator.test.js`, `tests/e2e/6-runway-simulator.spec.js`

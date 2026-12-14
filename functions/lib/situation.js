@@ -9,6 +9,20 @@ const { readSyncState } = require("./risk");
 const { invalid, missing } = require("./errors");
 
 const ALERT_LIMIT = 20;
+
+// The grade threshold that applies to every learner, for the Runway Simulator.
+// risk.js flags a learner who is below ANY grade rule, so the effective
+// threshold is the highest grade rule. null when Admin has set none. Rules
+// are read from riskThresholdRules: no number is fixed in code.
+async function readGradeThreshold(db) {
+  const snap = await db.collection("riskThresholdRules").where("variable", "==", "grade").get();
+  const rules = snap.docs
+    .map((d) => ({ ruleId: d.id, name: typeof d.data().name === "string" ? d.data().name : "", threshold: d.data().threshold }))
+    .filter((r) => typeof r.threshold === "number" && Number.isFinite(r.threshold))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.ruleId.localeCompare(b.ruleId));
+  if (rules.length === 0) return null;
+  return { value: Math.max(...rules.map((r) => r.threshold)), rules };
+}
 const iso = (ts) => (ts ? ts.toDate().toISOString() : null);
 
 async function getLearnerSituation(db, auth, data) {
@@ -31,6 +45,7 @@ async function getLearnerSituation(db, auth, data) {
     assessment: null,
     recommendation: null,
     alerts: [],
+    gradeThreshold: await readGradeThreshold(db),
   };
   if (out.dataStatus === "waiting") return out;
 
