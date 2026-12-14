@@ -2,12 +2,12 @@
 //
 // Markup it understands:
 //   data-i18n="key"                  replaces the element's text (data-i18n-params='{"a":1}' fills {a})
-//   data-i18n-aria-label="key"       sets aria-label   (also -placeholder, -title)
+//   data-i18n-aria-label="key"       sets aria-label   (also -placeholder, -title, -data-label)
 // It adds the EN | TH switch to the page header and keeps <html lang> in step.
 // Load it as a module on every page; it runs once and needs no call.
 import { LANGS, getLang, setLang, onLangChange, t } from "./i18n.js";
 
-const ATTRS = ["aria-label", "placeholder", "title"];
+const ATTRS = ["aria-label", "placeholder", "title", "data-label"];
 
 export function applyI18n(root = document) {
   document.documentElement.lang = getLang();
