@@ -28,11 +28,9 @@
     [hidden] { display: none !important; }
     body { margin: 0; background: var(--color-bg-page); color: var(--color-text); font-family: "Noto Sans Thai", "Raleway", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
     header { background: var(--color-bg-surface); border-bottom: 3px solid var(--color-brand); padding: 12px 16px; font-weight: 600; color: var(--color-brand); }
-    main { max-width: 480px; margin: 0 auto; padding: 24px 16px; }
     h1 { font-size: 2rem; font-weight: 400; line-height: 1.2; margin: 0 0 8px; }
     h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 12px; }
     .note { color: var(--color-text-muted); font-size: 0.8125rem; margin: 0 0 16px; }
-    .card { background: var(--color-bg-surface); border-radius: 8px; box-shadow: 0 1px 4px var(--color-shadow); padding: 16px; margin-bottom: 16px; }
     form { display: grid; gap: 12px; }
     label.field { display: grid; gap: 4px; font-size: 0.875rem; }
     input { font: inherit; padding: 8px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-bg-surface); }
@@ -48,58 +46,105 @@
     #message.error { color: var(--status-danger-text); }
     #message.info { color: var(--status-info); }
   </style>
+  <link rel="icon" href="../shared/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/theme.css">
 </head>
-<body>
-  <header>Grade Runway</header>
+<body class="page-login">
+  <header>
+    <div class="brand">
+      <img src="../shared/logo.svg" alt="" width="44" height="44">
+      <div class="brand-text">
+        <span class="brand-name">GRADE<b>RUNWAY</b></span>
+        <span class="brand-sub">Student Portal</span>
+      </div>
+    </div>
+  </header>
   <main>
-    <h1>เข้าสู่ระบบ</h1>
-    <p class="note">
-      สมัครบัญชีใหม่ได้ด้วยตนเอง บัญชีที่สมัครเองจะได้บทบาทนักศึกษาเท่านั้น บทบาทอื่นต้องให้ผู้ดูแลระบบกำหนด
-    </p>
-    <p id="mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น ไม่เชื่อมต่อโปรเจกต์จริง</p>
-    <div id="message" class="info" role="status">กำลังโหลด…</div>
+    <p id="mode" hidden>โหมด emulator: ข้อมูลและบัญชีทดสอบในเครื่องเท่านั้น</p>
 
-    <div id="forms" hidden>
-      <div class="card">
-        <h2>เข้าสู่ระบบ</h2>
-        <form id="loginForm">
-          <label class="field">อีเมล <input id="email" type="email" autocomplete="username" required></label>
-          <label class="field">รหัสผ่าน <input id="password" type="password" autocomplete="current-password" required></label>
-          <button type="submit">เข้าสู่ระบบ</button>
-        </form>
-      </div>
+    <div class="login-card">
+      <section class="login-hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">วางแผนทางสู่การสำเร็จการศึกษา</h1>
+        <ul class="login-points">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+            <span>ดูสถานการณ์การเรียนและความเสี่ยงได้ตั้งแต่เนิ่น ๆ</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>
+            <span>ลองจำลองเกรดใน Runway Simulator</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg>
+            <span>แบ่งปันเคล็ดลับการเรียน โดยผ่านการตรวจก่อนเผยแพร่</span>
+          </li>
+        </ul>
+      </section>
 
-      <div class="card">
-        <h2>สมัครบัญชีใหม่</h2>
-        <form id="signupForm">
-          <label class="field">ชื่อ <input id="sName" type="text" autocomplete="name" maxlength="100" required></label>
-          <label class="field">อีเมล <input id="sEmail" type="email" autocomplete="username" required></label>
-          <label class="field">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร) <input id="sPassword" type="password" autocomplete="new-password" minlength="6" required></label>
-          <button type="submit">สมัครบัญชี</button>
-        </form>
-        <div class="status" id="signupStatus" role="alert"></div>
-      </div>
-    </div>
+      <section class="login-panel">
+        <div id="message" class="info" role="status">กำลังโหลด…</div>
 
-    <div class="card" id="backendCard" hidden>
-      <h2>ระบบหลังบ้านยังไม่เปิดใช้งาน</h2>
-      <p class="status error" role="alert">ระบบหลังบ้านยังไม่เปิดใช้งาน ลองใหม่ภายหลัง</p>
-      <button id="backendLogout" type="button" class="secondary">ออกจากระบบ</button>
-    </div>
+        <div class="pill-tabs" data-tabs></div>
 
-    <div class="card" id="finishCard" hidden>
-      <h2>ลงทะเบียนให้เสร็จ</h2>
-      <p class="note">บัญชีล็อกอินนี้ยังไม่ได้ลงทะเบียนในระบบ กรอกชื่อแล้วกดลงทะเบียน (จะได้บทบาทนักศึกษา)</p>
-      <form id="finishForm">
-        <label class="field">ชื่อ <input id="fName" type="text" autocomplete="name" maxlength="100" required></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="submit">ลงทะเบียน</button>
-          <button id="finishCancel" type="button" class="secondary">ออกจากระบบ</button>
+        <div id="forms" hidden>
+          <div data-tab="เข้าสู่ระบบ">
+            <form id="loginForm">
+              <label class="field">อีเมล <input id="email" type="email" autocomplete="username" placeholder="name@school.example" required></label>
+              <label class="field">รหัสผ่าน
+                <span class="pw-wrap">
+                  <input id="password" type="password" autocomplete="current-password" placeholder="อย่างน้อย 6 ตัวอักษร" required>
+                  <button type="button" class="pw-toggle" data-toggle-password="password">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </span>
+              </label>
+              <button type="submit">เข้าสู่ระบบ</button>
+            </form>
+            <p class="login-foot">ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบ</p>
+          </div>
+
+          <div data-tab="สมัครบัญชี">
+            <form id="signupForm">
+              <label class="field">ชื่อ <input id="sName" type="text" autocomplete="name" maxlength="100" placeholder="ชื่อ-นามสกุล" required></label>
+              <label class="field">อีเมล <input id="sEmail" type="email" autocomplete="username" placeholder="name@school.example" required></label>
+              <label class="field">รหัสผ่าน
+                <span class="pw-wrap">
+                  <input id="sPassword" type="password" autocomplete="new-password" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" required>
+                  <button type="button" class="pw-toggle" data-toggle-password="sPassword">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </span>
+              </label>
+              <button type="submit">สมัครบัญชี</button>
+            </form>
+            <div class="status" id="signupStatus" role="alert"></div>
+            <p class="login-foot">สมัครเองจะได้บทบาทนักศึกษาเท่านั้น บทบาทอื่นต้องให้ผู้ดูแลระบบกำหนด</p>
+          </div>
         </div>
-      </form>
-      <div class="status" id="finishStatus" role="alert"></div>
+
+        <div class="login-state" id="backendCard" hidden>
+          <h2>ระบบหลังบ้านยังไม่เปิดใช้งาน</h2>
+          <p class="status error" role="alert">ระบบหลังบ้านยังไม่เปิดใช้งาน ลองใหม่ภายหลัง</p>
+          <button id="backendLogout" type="button" class="secondary">ออกจากระบบ</button>
+        </div>
+
+        <div class="login-state" id="finishCard" hidden>
+          <h2>ลงทะเบียนให้เสร็จ</h2>
+          <p class="note">บัญชีล็อกอินนี้ยังไม่ได้ลงทะเบียนในระบบ กรอกชื่อแล้วกดลงทะเบียน (จะได้บทบาทนักศึกษา)</p>
+          <form id="finishForm">
+            <label class="field">ชื่อ <input id="fName" type="text" autocomplete="name" maxlength="100" required></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="submit">ลงทะเบียน</button>
+              <button id="finishCancel" type="button" class="secondary">ออกจากระบบ</button>
+            </div>
+          </form>
+          <div class="status" id="finishStatus" role="alert"></div>
+        </div>
+      </section>
     </div>
   </main>
+  <script type="module" src="../shared/tabs.js"></script>
+  <script type="module" src="../shared/password-toggle.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

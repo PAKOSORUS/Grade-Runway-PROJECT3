@@ -1,0 +1,320 @@
+/*
+ * App shell of every page under web/ — follows docs/02-design/DESIGN.md
+ * (§5 layout, §6 header, §7 sidebar, §8 components, §11 tokens).
+ * Loaded AFTER each page's own <style>, so it wins on the shared parts
+ * (header, sidebar, cards, tables, buttons, forms). Page-specific styles stay
+ * in the page. Only colours and structure are borrowed from the university
+ * registrar look; no university logo or name is used (DESIGN.md).
+ */
+:root {
+  --color-brand: #9B4033;
+  --color-brand-dark: #7F3026;
+  --color-brand-tint: #FAEBD7;
+  --color-bg-page: #F8F8FC;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-row-stripe: #FAF7F4;
+  --color-border: #E3E3E8;
+  --color-shadow: rgba(0, 0, 0, 0.08);
+  --color-text: #1F1F1F;
+  --color-text-muted: #6B6B76;
+  --color-text-on-brand: #FFFFFF;
+  --font-base: "Noto Sans Thai", "Raleway", system-ui, sans-serif;
+  --radius-card: 4px;
+  --radius-pill: 999px;
+  --header-height: 76px;
+  --sidebar-width: 255px;
+}
+
+body { font-family: var(--font-base); background: var(--color-bg-page); min-height: 100vh; }
+
+/* ---------- header (DESIGN §6) ---------- */
+body > header {
+  display: flex; align-items: center; gap: 16px;
+  height: var(--header-height); padding: 0 24px;
+  background: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: 0 1px 4px var(--color-shadow);
+  color: var(--color-text); font-weight: 400;
+  position: sticky; top: 0; z-index: 30;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand img { width: 44px; height: 44px; flex: none; border-radius: 50%; }
+.brand-text { display: grid; line-height: 1.2; min-width: 0; }
+.brand-name { font-size: 1.375rem; font-weight: 600; color: var(--color-text); letter-spacing: 0.5px; white-space: nowrap; }
+.brand-name b { color: var(--color-brand); font-weight: 600; }
+.brand-sub {
+  font-size: 0.6875rem; color: var(--color-text-muted); letter-spacing: 3px;
+  text-transform: uppercase; white-space: nowrap;
+}
+
+/* signed-in user, top right (moved from main into the header) */
+body > header #who { margin: 0 0 0 auto; display: flex; align-items: center; gap: 12px; font-size: 0.9375rem; min-width: 0; }
+body > header #who[hidden] { display: none !important; }
+.who-avatar {
+  width: 40px; height: 40px; flex: none; border-radius: 50%;
+  background: var(--color-brand-tint); color: var(--color-brand);
+  display: grid; place-items: center;
+}
+.who-avatar svg { width: 22px; height: 22px; }
+.who-text { display: grid; line-height: 1.3; min-width: 0; }
+#whoText { color: var(--color-brand); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+#whoRole { color: var(--color-text); font-size: 0.875rem; }
+body > header #logout {
+  padding: 6px 16px; font-size: 0.875rem; margin-left: 4px;
+  background: var(--color-bg-surface); color: var(--color-brand);
+  border: 1px solid var(--color-brand); border-radius: var(--radius-pill); white-space: nowrap;
+}
+body > header #logout:hover { background: var(--color-brand-tint); }
+.who-divider { width: 1px; height: 36px; background: var(--color-border); }
+
+.nav-toggle {
+  display: none; flex: none; width: 44px; height: 44px; padding: 0;
+  background: transparent; color: var(--color-text); border-radius: 50%;
+  align-items: center; justify-content: center;
+}
+.nav-toggle:hover { background: var(--color-bg-page); }
+.nav-toggle svg { width: 24px; height: 24px; }
+
+/* ---------- shell layout (DESIGN §5) ---------- */
+body.has-nav {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-rows: var(--header-height) 1fr;
+}
+body.has-nav > header { grid-column: 1 / -1; grid-row: 1; }
+body.has-nav > #nav { grid-column: 1; grid-row: 2; }
+body.has-nav > main { grid-column: 2; grid-row: 2; max-width: 1280px; width: 100%; margin: 0; padding: 32px; }
+
+/* ---------- sidebar (DESIGN §7) ---------- */
+#nav {
+  display: block; padding: 16px 12px 24px;
+  background: var(--color-bg-surface);
+  border-right: 1px solid var(--color-border);
+  position: sticky; top: var(--header-height);
+  height: calc(100vh - var(--header-height)); overflow-y: auto;
+  scrollbar-width: thin; font-size: 1rem;
+}
+.nav-group + .nav-group { margin-top: 16px; }
+.nav-group-title {
+  display: flex; align-items: center; gap: 12px;
+  padding: 8px 12px; font-weight: 500; color: var(--color-text);
+}
+.nav-group-title svg { width: 22px; height: 22px; color: var(--color-brand); }
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  margin: 2px 0; padding: 8px 12px 8px 24px; border-radius: 8px;
+  color: var(--color-text); text-decoration: none; font-weight: 500; line-height: 1.4;
+}
+a.nav-item:hover { background: var(--color-bg-page); }
+a.nav-item:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 0; }
+.nav-icon {
+  width: 40px; height: 40px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; color: var(--color-text-muted);
+}
+.nav-icon svg { width: 22px; height: 22px; }
+.nav-item[aria-current="page"] { color: var(--color-brand); }
+.nav-item[aria-current="page"] .nav-icon { background: var(--color-brand-tint); color: var(--color-brand); }
+
+/* ---------- breadcrumb (DESIGN §8.6) ---------- */
+.breadcrumb {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 0 0 4px; font-size: 0.9375rem; color: var(--color-text-muted);
+}
+.breadcrumb a { color: var(--color-brand); text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb a:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; border-radius: 2px; }
+.breadcrumb-current { color: var(--color-text); }
+
+/* ---------- pill tabs (DESIGN §8.7), built by shared/tabs.js ---------- */
+.pill-tabs {
+  display: flex; flex-wrap: nowrap; gap: 2px; width: fit-content; max-width: 100%;
+  margin: 0 0 20px; padding: 3px;
+  background: var(--color-bg-surface); border-radius: var(--radius-pill);
+  box-shadow: 0 1px 4px var(--color-shadow);
+  overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.pill-tabs::-webkit-scrollbar { display: none; }
+.pill-tabs[hidden], .pill-tabs .pill-tab[hidden] { display: none !important; }
+.pill-tabs button.pill-tab {
+  flex: none; min-height: 40px; padding: 8px 16px; margin: 0;
+  background: transparent; color: var(--color-brand);
+  border: 0; border-radius: var(--radius-pill); box-shadow: none;
+  font: inherit; font-size: 0.9375rem; font-weight: 500; line-height: 1.2;
+  white-space: nowrap; cursor: pointer;
+}
+.pill-tabs button.pill-tab:hover { background: var(--color-brand-tint); }
+.pill-tabs button.pill-tab[aria-selected="true"] {
+  background: var(--color-brand); color: var(--color-text-on-brand); font-weight: 600;
+}
+.pill-tabs button.pill-tab:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.tab-off { display: none !important; }
+
+/* ---------- page heading ---------- */
+main { padding: 32px 24px; }
+main > h1 { font-size: 2.5rem; font-weight: 400; line-height: 1.2; margin: 0 0 8px; }
+main > .note { font-size: 0.875rem; margin-bottom: 24px; }
+
+/* ---------- cards: white with a title strip (DESIGN §8.1) ---------- */
+.card {
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 4px var(--color-shadow);
+  padding: 20px 24px; margin-bottom: 24px;
+}
+.card > h2:first-child {
+  margin: -20px -24px 20px; padding: 14px 24px;
+  font-size: 1.25rem; font-weight: 500; line-height: 1.3;
+  border-bottom: 1px solid var(--color-border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card > h2:first-child::before {
+  content: ""; width: 4px; height: 20px; border-radius: 2px; background: var(--color-brand); flex: none;
+}
+.card h3, .card > h2:not(:first-child) { font-size: 1rem !important; font-weight: 600; color: var(--color-text); }
+
+/* ---------- tables (DESIGN §8.1) ---------- */
+table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+thead th {
+  background: var(--color-brand); color: var(--color-text-on-brand);
+  font-weight: 600; text-align: center; padding: 10px 12px;
+  border-bottom: 0; border-right: 1px solid rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+}
+thead th:last-child { border-right: 0; }
+tbody td { padding: 12px 16px; border-bottom: 1px solid var(--color-border); border-right: 1px solid var(--color-border); }
+tbody td:last-child { border-right: 0; }
+tbody tr { background: var(--color-bg-surface); }
+tbody tr:nth-child(odd) { background: var(--color-bg-row-stripe); }
+tbody tr:hover { background: var(--color-brand-tint); }
+.card table { margin-top: 8px; }
+
+/* ---------- buttons (DESIGN §8.2) ---------- */
+button {
+  border-radius: var(--radius-pill); padding: 8px 22px; min-height: 38px;
+  font-weight: 600; transition: background-color .15s, color .15s;
+}
+button.secondary { background: var(--color-bg-surface); color: var(--color-brand); border: 1px solid var(--color-brand); }
+button.secondary:hover { background: var(--color-brand-tint); }
+button:disabled, button:disabled:hover { background: #D9D9DE; color: #8A8A94; border-color: #D9D9DE; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+/* ---------- forms (DESIGN §8.3) ---------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea {
+  border: 1px solid var(--color-border); border-radius: var(--radius-card);
+  padding: 8px 12px; min-height: 38px; background: var(--color-bg-surface); color: var(--color-text);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 2px var(--color-brand-tint);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); }
+label.field { font-weight: 500; }
+/* required fields get a red star (DESIGN §8.8); markup and ids stay as they are */
+/* pages make label.field a grid, which would put the star on its own row, so a required field's label is a block here */
+label.field:has(:required) { display: block; }
+label.field:has(:required) > :is(input, select, textarea) { display: block; width: 100%; margin-top: 4px; }
+label.field:has(:required)::before { content: "* "; color: var(--color-brand); font-weight: 600; }
+fieldset { border-radius: var(--radius-card); }
+
+/* ---------- status strip ---------- */
+#mode { border-radius: var(--radius-card); }
+
+/* ---------- login page ---------- */
+/* two-column card (DESIGN §8.9): brand panel on the left, forms / status on the right */
+body.page-login { display: flex; flex-direction: column; min-height: 100vh; }
+body.page-login > main {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 100%; max-width: none; margin: 0; padding: 32px 16px;
+}
+body.page-login #mode {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 4px 12px;
+  border-radius: var(--radius-pill); font-size: 0.8125rem; font-weight: 500; line-height: 1.4;
+}
+body.page-login #mode::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--status-warn-line); flex: none; }
+.login-card {
+  display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  width: 100%; max-width: 880px; min-height: 460px;
+  background: var(--color-bg-surface); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 2px 12px var(--color-shadow);
+}
+.login-hero {
+  display: flex; flex-direction: column; justify-content: center; gap: 24px;
+  padding: 40px 36px; background: var(--color-brand); color: var(--color-text-on-brand);
+}
+.login-hero h1 { margin: 0; font-size: 1.75rem; font-weight: 600; line-height: 1.35; color: var(--color-text-on-brand); }
+.login-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.login-points li { display: flex; align-items: flex-start; gap: 12px; line-height: 1.5; }
+.login-points svg { width: 24px; height: 24px; flex: none; margin-top: 1px; }
+.login-panel { display: flex; flex-direction: column; justify-content: center; padding: 36px 40px; min-width: 0; }
+.login-panel #message { padding: 0 0 12px; font-size: 0.875rem; }
+.login-panel .pill-tabs { background: var(--color-bg-page); box-shadow: none; margin-bottom: 20px; }
+.login-panel form { gap: 14px; }
+.login-panel form button[type="submit"] { width: 100%; }
+.login-panel #finishForm button[type="submit"] { width: auto; }
+.login-foot { margin: 16px 0 0; text-align: center; font-size: 0.8125rem; color: var(--color-text-muted); }
+.login-state h2 { margin: 0 0 12px; }
+.pw-wrap { position: relative; display: block; margin-top: 4px; }
+.pw-wrap input { width: 100%; padding-right: 44px; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; background: transparent; color: var(--color-text-muted);
+}
+.pw-toggle:hover { background: var(--color-brand-tint); color: var(--color-brand); }
+.pw-toggle.is-on { color: var(--color-brand); }
+.pw-toggle svg { width: 20px; height: 20px; }
+
+@media (max-width: 719px) {
+  body.page-login > main { justify-content: flex-start; padding: 16px; }
+  .login-card { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .login-hero { padding: 16px 20px; gap: 0; }
+  .login-hero h1 { font-size: 1.125rem; }
+  .login-points { display: none; }
+  .login-panel { padding: 20px 20px 24px; justify-content: flex-start; }
+}
+
+/* ---------- small screens: sidebar becomes a drawer (DESIGN §5) ---------- */
+@media (max-width: 1023px) {
+  body.has-nav { grid-template-columns: minmax(0, 1fr); }
+  body.has-nav > main { grid-column: 1; padding: 24px 16px; }
+  .card { overflow-x: auto; }          /* wide tables scroll inside their card */
+  .card table { min-width: 560px; }
+  body.has-nav .nav-toggle { display: inline-flex; }
+  body.has-nav > #nav {
+    position: fixed; z-index: 40; top: var(--header-height); left: 0; bottom: 0;
+    width: min(300px, 85vw); height: auto;
+    transform: translateX(-100%); transition: transform .2s ease;
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
+  }
+  body.nav-open > #nav { transform: none; }
+  body.nav-open::after {
+    content: ""; position: fixed; inset: var(--header-height) 0 0 0;
+    background: rgba(0, 0, 0, 0.3); z-index: 35;
+  }
+}
+@media (max-width: 640px) {
+  :root { --header-height: 64px; }
+  body > header { padding: 0 12px; gap: 8px; }
+  .brand img { width: 36px; height: 36px; }
+  .brand-name { font-size: 1rem; letter-spacing: 0; }
+  body > header #logout { font-size: 0.8125rem; }
+  .brand-sub, .who-text, .who-divider, .who-avatar { display: none; }
+  .brand { flex: 1 1 auto; }
+  .brand-name { overflow: hidden; text-overflow: ellipsis; }
+  main > h1 { font-size: 1.75rem; }
+  .card { padding: 16px; }
+  .card > h2:first-child { margin: -16px -16px 16px; padding: 12px 16px; }
+  body > header #logout { padding: 6px 12px; }
+}
+
+/* a card whose rows carry their own padding (review queue list) */
+.card.flush { padding: 0; }
+
+/* keep the sidebar column white all the way down on long pages */
+@media (min-width: 1024px) {
+  body.has-nav {
+    background: linear-gradient(to right,
+      var(--color-bg-surface) calc(var(--sidebar-width) - 1px),
+      var(--color-border) calc(var(--sidebar-width) - 1px) var(--sidebar-width),
+      var(--color-bg-page) var(--sidebar-width));
+  }
+}
+tbody td { vertical-align: middle; }
