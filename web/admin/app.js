@@ -23,6 +23,26 @@ import {
 
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
+import { t, getLang, onLangChange } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
+
+// Text that follows the language switch: data-i18n makes i18n-dom.js update it in place.
+function ti(e, key, params) {
+  e.dataset.i18n = key;
+  if (params) e.dataset.i18nParams = JSON.stringify(params);
+  e.textContent = t(key, params);
+  return e;
+}
+
+// A time cell keeps its ISO value so it can be written again when the language changes.
+function timeCell(td, iso) {
+  td.dataset.iso = iso ?? "";
+  td.textContent = formatTime(iso);
+  return td;
+}
+onLangChange(() => {
+  document.querySelectorAll("[data-iso]").forEach((e) => { e.textContent = formatTime(e.dataset.iso); });
+});
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
@@ -30,6 +50,7 @@ const useEmulator =
 const call = {};
 
 function showMessage(text, kind) {
+  delete $("message").dataset.i18n;
   $("message").textContent = text;
   $("message").className = kind;
   $("message").hidden = !text;
@@ -41,15 +62,21 @@ function setStatus(id, text, kind) {
   e.className = `status ${kind ?? ""}`;
 }
 
-const errorText = (err) => (err && err.message) || String(err);
+const errorText = (err) => translateBackend((err && err.message) || String(err));
+
+// Same as showMessage but the line is translated again when the language changes.
+function showKey(key, kind) {
+  showMessage(t(key), kind);
+  $("message").dataset.i18n = key;
+}
 
 function formatTime(iso) {
   if (!iso) return "-";
-  return new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "medium" });
+  return new Date(iso).toLocaleString(getLang() === "th" ? "th-TH" : "en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "medium" });
 }
 
 async function attempt(statusId, action, okText) {
-  setStatus(statusId, "กำลังบันทึก…", "");
+  setStatus(statusId, t("adm.saving"), "");
   try {
     await action();
     setStatus(statusId, okText, "ok");
@@ -69,9 +96,8 @@ function fillPolicy(p) {
   $("lockDurationMinutes").value = p.lockDurationMinutes ?? "";
   $("syncIntervalMinutes").value = p.syncIntervalMinutes ?? "";
   $("maxMissingImportPercent").value = p.maxMissingImportPercent ?? "";
-  $("policyMeta").textContent = p.updatedAt
-    ? `แก้ไขล่าสุดโดย ${p.updatedBy} เมื่อ ${formatTime(p.updatedAt)}`
-    : "ยังไม่เคยตั้งค่า (ซ่อนชื่อผู้ส่งเป็นค่าเริ่มต้นชั่วคราว)";
+  if (p.updatedAt) ti($("policyMeta"), "adm.policyMeta", { by: p.updatedBy, time: formatTime(p.updatedAt) });
+  else ti($("policyMeta"), "adm.policyNever");
 }
 
 async function loadPolicy() {
@@ -95,35 +121,38 @@ async function loadThresholds() {
   body.replaceChildren();
   for (const r of rules) {
     const tr = document.createElement("tr");
-    for (const [label, text] of [["ชื่อกฎ", r.name], ["ตัวแปร", r.variable]]) {
+    for (const [labelKey, text] of [["adm.ruleName", r.name], ["adm.variable", r.variable]]) {
       const td = document.createElement("td");
-      td.dataset.label = label;
+      td.dataset.i18nDataLabel = labelKey;
+      td.dataset.label = t(labelKey);
       td.textContent = text;
       tr.appendChild(td);
     }
     const valueTd = document.createElement("td");
-    valueTd.dataset.label = "ค่า threshold";
+    valueTd.dataset.i18nDataLabel = "adm.thresholdValue";
+    valueTd.dataset.label = t("adm.thresholdValue");
     const input = document.createElement("input");
     input.type = "number";
     input.step = "any";
     input.value = r.threshold;
-    input.setAttribute("aria-label", `ค่า threshold ของ ${r.name}`);
+    input.setAttribute("aria-label", t("adm.thresholdOf", { name: r.name }));
     valueTd.appendChild(input);
     tr.appendChild(valueTd);
     const metaTd = document.createElement("td");
-    metaTd.dataset.label = "แก้ล่าสุด";
+    metaTd.dataset.i18nDataLabel = "adm.lastEdit";
+    metaTd.dataset.label = t("adm.lastEdit");
     metaTd.textContent = r.updatedAt ? `${r.updatedBy} ${formatTime(r.updatedAt)}` : "-";
     tr.appendChild(metaTd);
     const actionTd = document.createElement("td");
     const save = document.createElement("button");
     save.type = "button";
     save.className = "secondary";
-    save.textContent = "บันทึก";
+    ti(save, "adm.save");
     save.addEventListener("click", async () => {
       const ok = await attempt(
         "thresholdStatus",
         () => call.setThreshold({ ruleId: r.ruleId, threshold: input.value.trim() === "" ? undefined : Number(input.value) }),
-        `บันทึกกฎ "${r.name}" แล้ว มีผลกับรอบประเมินถัดไป`
+        t("adm.ruleSaved", { name: r.name })
       );
       await loadThresholds();
       if (ok) await loadHistory();
@@ -137,39 +166,41 @@ async function loadThresholds() {
     const td = document.createElement("td");
     td.colSpan = 5;
     td.className = "muted";
-    td.textContent = "ยังไม่มีกฎ (ไม่มีกฎ = ไม่มีผู้เรียนถูกประเมินว่าเสี่ยง)";
+    ti(td, "adm.noRules");
     tr.appendChild(td);
     body.appendChild(tr);
   }
 }
 
 // ---- learning data import ----
-const OUTCOME = { success: "สำเร็จ", failedWithPrevious: "ล้มเหลว (ใช้ข้อมูลเดิม)", failedFirst: "ล้มเหลว (ครั้งแรก ยังไม่มีข้อมูล)" };
+const OUTCOME_KEYS = { success: "adm.outcome.success", failedWithPrevious: "adm.outcome.failedWithPrevious", failedFirst: "adm.outcome.failedFirst" };
 
 async function loadRuns() {
   const runs = (await call.listSyncRuns({ limit: 10 })).data;
   const body = $("runBody");
   body.replaceChildren();
   for (const r of runs) {
-    const tr = document.createElement("tr");
-    const detail =
-      r.outcome === "success"
-        ? `เกรด ${r.counts.grades} · เข้าเรียน ${r.counts.attendance} · ส่งงาน ${r.counts.assignments}` +
-          (r.skippedLearnerCount ? ` · ข้ามผู้เรียนที่ไม่พบ ${r.skippedLearnerCount}` : "")
-        : `${r.reason}: ${r.errors.join(" | ")}${r.errorCount > r.errors.length ? ` (รวม ${r.errorCount} รายการ)` : ""}`;
-    for (const text of [formatTime(r.startedAt), OUTCOME[r.outcome] ?? r.outcome, detail]) {
-      const td = document.createElement("td");
-      td.textContent = text;
-      tr.appendChild(td);
+    const row = document.createElement("tr");
+    const outcomeTd = document.createElement("td");
+    if (OUTCOME_KEYS[r.outcome]) ti(outcomeTd, OUTCOME_KEYS[r.outcome]);
+    else outcomeTd.textContent = r.outcome;
+    const detailTd = document.createElement("td");
+    if (r.outcome === "success") {
+      const counts = { grades: r.counts.grades, attendance: r.counts.attendance, assignments: r.counts.assignments, skipped: r.skippedLearnerCount };
+      ti(detailTd, r.skippedLearnerCount ? "adm.runCountsSkipped" : "adm.runCounts", counts);
+    } else {
+      const fail = { reason: r.reason, errors: r.errors.join(" | "), total: r.errorCount };
+      ti(detailTd, r.errorCount > r.errors.length ? "adm.runFailMore" : "adm.runFail", fail);
     }
-    body.appendChild(tr);
+    row.append(timeCell(document.createElement("td"), r.startedAt), outcomeTd, detailTd);
+    body.appendChild(row);
   }
   if (runs.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 3;
     td.className = "muted";
-    td.textContent = "ยังไม่เคยนำเข้าข้อมูล";
+    ti(td, "adm.noRuns");
     tr.appendChild(td);
     body.appendChild(tr);
   }
@@ -177,23 +208,23 @@ async function loadRuns() {
 
 async function runImport() {
   const text = $("importText").value.trim();
-  if (!text) throw new Error("ต้องเลือกไฟล์หรือวาง JSON ก่อน");
+  if (!text) throw new Error(t("adm.needJson"));
   let payload;
   try {
     payload = JSON.parse(text);
   } catch {
-    throw new Error("อ่าน JSON ไม่ได้ ตรวจรูปแบบอีกครั้ง");
+    throw new Error(t("adm.badJson"));
   }
   const r = (await call.importLearningData(payload)).data;
   await loadRuns();
   if (!r.ok) {
-    const more = r.errorCount > r.errors.length ? ` (รวม ${r.errorCount} รายการ)` : "";
-    throw new Error(`ซิงก์ล้มเหลว (${r.reason}): ${r.errors.join(" | ")}${more} — ข้อมูลเดิมไม่ถูกแตะ`);
+    const more = r.errorCount > r.errors.length ? t("adm.more", { total: r.errorCount }) : "";
+    throw new Error(t("adm.syncFailed", { reason: r.reason, errors: r.errors.join(" | "), more }));
   }
   const a = r.assessment;
-  return `นำเข้าแล้ว เกรด ${r.counts.grades} เข้าเรียน ${r.counts.attendance} ส่งงาน ${r.counts.assignments}` +
-    (r.skippedLearnerCount ? ` ข้ามผู้เรียนที่ไม่พบ ${r.skippedLearnerCount}` : "") +
-    (a ? ` · ประเมิน ${a.assessed} คน เสี่ยง ${a.atRisk} คน แจ้งเตือนใหม่ ${a.notified} คน` : "");
+  return t("adm.imported", { grades: r.counts.grades, attendance: r.counts.attendance, assignments: r.counts.assignments }) +
+    (r.skippedLearnerCount ? t("adm.importedSkipped", { skipped: r.skippedLearnerCount }) : "") +
+    (a ? t("adm.importedAssessed", { assessed: a.assessed, atRisk: a.atRisk, notified: a.notified }) : "");
 }
 
 // ---- accounts ----
@@ -212,15 +243,15 @@ function assignAction(op) {
   const learnerId = $("aLearner").value.trim();
   const advisorId = $("aAdvisor").value.trim();
   const to = $("aTo").value.trim();
-  if (!learnerId || !advisorId) throw new Error("ต้องระบุ uid ผู้เรียนและ uid ครู");
+  if (!learnerId || !advisorId) throw new Error(t("adm.needUids"));
   if (op === "assign") return call.assignLearner({ learnerId, advisorId });
   if (op === "unassign") return call.unassignLearner({ learnerId, advisorId });
-  if (!to) throw new Error("การโอนต้องระบุ uid ครูปลายทาง");
+  if (!to) throw new Error(t("adm.needTarget"));
   return call.transferLearner({ learnerId, fromAdvisorId: advisorId, toAdvisorId: to });
 }
 
 // ---- existing advisor-learner relationships (OP-32): active and ended ----
-const ASSIGN_STATUS = { active: "ใช้งาน", ended: "ยุติแล้ว" };
+const ASSIGN_KEYS = { active: "adm.assign.active", ended: "adm.assign.ended" };
 
 function nameWithId(name, id) {
   return name ? `${name} (${id})` : id;
@@ -244,17 +275,16 @@ async function loadAssignments() {
       const statusTd = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = `badge ${r.status}`;
-      badge.textContent = ASSIGN_STATUS[r.status] ?? r.status;
+      if (ASSIGN_KEYS[r.status]) ti(badge, ASSIGN_KEYS[r.status]);
+      else badge.textContent = r.status;
       statusTd.appendChild(badge);
       tr.appendChild(statusTd);
-      for (const text of [r.source ?? "-", formatTime(r.updatedAt)]) {
-        const td = document.createElement("td");
-        td.textContent = text;
-        tr.appendChild(td);
-      }
+      const srcTd = document.createElement("td");
+      srcTd.textContent = r.source ?? "-";
+      tr.append(srcTd, timeCell(document.createElement("td"), r.updatedAt));
       body.appendChild(tr);
     }
-    if (rows.length === 0) setStatus("assignListStatus", "ยังไม่มีความสัมพันธ์ครู-ผู้เรียน", "");
+    if (rows.length === 0) setStatus("assignListStatus", t("adm.noAssignments"), "");
   } catch (err) {
     console.error(err);
     setStatus("assignListStatus", errorText(err), "error");
@@ -274,7 +304,8 @@ async function loadHistory() {
     body.replaceChildren();
     for (const r of rows) {
       const tr = document.createElement("tr");
-      for (const text of [formatTime(r.at), r.category, r.action, r.targetId, r.actorId]) {
+      tr.appendChild(timeCell(document.createElement("td"), r.at));
+      for (const text of [r.category, r.action, r.targetId, r.actorId]) {
         const td = document.createElement("td");
         td.textContent = text;
         tr.appendChild(td);
@@ -286,7 +317,7 @@ async function loadHistory() {
       tr.appendChild(td);
       body.appendChild(tr);
     }
-    if (rows.length === 0) setStatus("historyStatus", "ยังไม่มีประวัติ", "");
+    if (rows.length === 0) setStatus("historyStatus", t("adm.noHistory"), "");
   } catch (err) {
     console.error(err);
     setStatus("historyStatus", errorText(err), "error");
@@ -294,7 +325,7 @@ async function loadHistory() {
 }
 
 async function loadAll() {
-  showMessage("กำลังโหลด…", "info");
+  showKey("common.loading", "info");
   try {
     await loadPolicy();
   } catch (err) {
@@ -302,8 +333,8 @@ async function loadAll() {
     $("app").hidden = true;
     showMessage(
       err && err.code === "functions/permission-denied"
-        ? "ไม่มีสิทธิ์: บัญชีนี้ต้องมีเอกสาร users/{uid} ที่ status เป็น active และมีบทบาท admin"
-        : `โหลดข้อมูลไม่สำเร็จ: ${errorText(err)}`,
+        ? t("adm.denied")
+        : t("dash.loadFailed", { message: errorText(err) }),
       "error"
     );
     return;
@@ -334,10 +365,7 @@ async function main() {
     try {
       ({ firebaseConfig: config } = await import("../review-queue/firebase-config.js"));
     } catch {
-      showMessage(
-        "ไม่พบ web/review-queue/firebase-config.js — ทำตาม README ของ review-queue (หรือเปิดด้วย #emulator เพื่อใช้ emulator)",
-        "error"
-      );
+      showMessage(t("common.noConfig"), "error");
       return;
     }
   }
@@ -361,7 +389,7 @@ async function main() {
   });
   $("importForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    setStatus("importStatus", "กำลังนำเข้า…", "");
+    setStatus("importStatus", t("adm.importing"), "");
     try {
       setStatus("importStatus", await runImport(), "ok");
     } catch (err) {
@@ -375,7 +403,7 @@ async function main() {
     const ok = await attempt(
       "thresholdStatus",
       () => call.setThreshold({ name: $("tName").value, variable: $("tVariable").value, threshold: Number($("tValue").value) }),
-      "เพิ่มกฎแล้ว มีผลกับรอบประเมินถัดไป"
+      t("adm.ruleAdded")
     );
     if (ok) {
       $("tName").value = "";
@@ -385,11 +413,11 @@ async function main() {
     }
   });
   $("runAssess").addEventListener("click", async () => {
-    setStatus("thresholdStatus", "กำลังประเมิน…", "");
+    setStatus("thresholdStatus", t("adm.assessing"), "");
     try {
       const s = (await call.runRiskAssessment({})).data;
-      const failed = s.failed.length ? ` ล้มเหลว ${s.failed.length}` : "";
-      setStatus("thresholdStatus", `ประเมินแล้ว ${s.assessed} คน เสี่ยง ${s.atRisk} คน แจ้งเตือนใหม่ ${s.notified} คน${failed}`, s.failed.length ? "error" : "ok");
+      const failed = s.failed.length ? t("adm.assessedFailed", { failed: s.failed.length }) : "";
+      setStatus("thresholdStatus", t("adm.assessed", { assessed: s.assessed, atRisk: s.atRisk, notified: s.notified }) + failed, s.failed.length ? "error" : "ok");
     } catch (err) {
       console.error(err);
       setStatus("thresholdStatus", errorText(err), "error");
@@ -400,18 +428,18 @@ async function main() {
 
   $("policyForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const ok = await attempt("policyStatus", async () => fillPolicy((await call.setSystemPolicy(policyPatch())).data), "บันทึกนโยบายแล้ว");
+    const ok = await attempt("policyStatus", async () => fillPolicy((await call.setSystemPolicy(policyPatch())).data), t("adm.policySaved"));
     if (ok) await loadHistory();
   });
   $("userForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const ok = await attempt("userStatus", () => call.upsertUser(userPatch()), "บันทึกบัญชีแล้ว");
+    const ok = await attempt("userStatus", () => call.upsertUser(userPatch()), t("adm.accountSaved"));
     if (ok) await loadHistory();
   });
   for (const b of document.querySelectorAll("#assignForm button[data-op]")) {
     b.addEventListener("click", async () => {
-      if (b.dataset.op === "unassign" && !window.confirm("ยืนยันยุติความสัมพันธ์ครู-ผู้เรียนนี้หรือไม่?")) return;
-      const ok = await attempt("assignStatus", async () => assignAction(b.dataset.op), "ดำเนินการแล้ว");
+      if (b.dataset.op === "unassign" && !window.confirm(t("adm.confirmUnassign"))) return;
+      const ok = await attempt("assignStatus", async () => assignAction(b.dataset.op), t("adm.done"));
       if (ok) {
         await loadAssignments();
         await loadHistory();

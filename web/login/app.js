@@ -23,6 +23,8 @@ import {
   httpsCallable,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
 import { goHome } from "../shared/nav.js";
+import { t } from "../shared/i18n.js";
+import { translateBackend } from "../shared/backend-text.js";
 
 const $ = (id) => document.getElementById(id);
 const useEmulator =
@@ -41,11 +43,11 @@ function setSignupStatus(text, kind) {
 }
 
 const SIGNUP_ERRORS = {
-  "auth/email-already-in-use": "อีเมลนี้มีบัญชีอยู่แล้ว ให้เข้าสู่ระบบแทน",
-  "auth/weak-password": "รหัสผ่านสั้นเกินไป (อย่างน้อย 6 ตัวอักษร)",
-  "auth/invalid-email": "รูปแบบอีเมลไม่ถูกต้อง",
+  "auth/email-already-in-use": "login.err.exists",
+  "auth/weak-password": "login.err.weak",
+  "auth/invalid-email": "login.err.email",
 };
-const errorText = (err) => SIGNUP_ERRORS[err && err.code] || (err && err.message) || String(err);
+const errorText = (err) => (SIGNUP_ERRORS[err && err.code] ? t(SIGNUP_ERRORS[err && err.code]) : translateBackend((err && err.message) || String(err)));
 
 async function main() {
   let config;
@@ -55,10 +57,7 @@ async function main() {
     try {
       ({ firebaseConfig: config } = await import("../review-queue/firebase-config.js"));
     } catch {
-      showMessage(
-        "ไม่พบ web/review-queue/firebase-config.js — ทำตาม README ของ review-queue (หรือเปิดด้วย #emulator เพื่อใช้ emulator)",
-        "error"
-      );
+      showMessage(t("login.noConfig"), "error");
       return;
     }
   }
@@ -109,12 +108,12 @@ async function main() {
   // button; a disabled account (permission-denied) or any other answer signs out
   // with a message.
   async function enter() {
-    showMessage("กำลังตรวจสอบบัญชี…", "info");
+    showMessage(t("login.checking"), "info");
     try {
       const profile = (await call.getMyProfile({})).data;
       if (!goHome(profile.roles)) {
         await signOut(auth);
-        showMessage("บัญชีนี้ยังไม่มีบทบาทที่เข้าหน้าใดได้ กรุณาติดต่อผู้ดูแลระบบ", "error");
+        showMessage(t("guard.noRole"), "error");
         $("forms").hidden = false;
       }
     } catch (err) {
@@ -130,8 +129,8 @@ async function main() {
       await signOut(auth);
       showMessage(
         err && err.code === "functions/permission-denied"
-          ? "บัญชีถูกปิดใช้งาน กรุณาติดต่อผู้ดูแลระบบ"
-          : `เข้าสู่ระบบไม่สำเร็จ: ${errorText(err)}`,
+          ? t("login.disabled")
+          : t("login.failedWith", { message: errorText(err) }),
         "error"
       );
       $("forms").hidden = false;
@@ -141,7 +140,7 @@ async function main() {
   // OP-44: "exists" is a normal answer (nothing was changed), not an error.
   // Returns "ok", "down" (Backend not reachable: the backend card is shown) or "failed".
   async function registerProfile(name, setStatus) {
-    setStatus("กำลังลงทะเบียน…", "");
+    setStatus(t("login.registering"), "");
     try {
       await call.registerSelf({ name });
       return "ok";
@@ -162,7 +161,7 @@ async function main() {
       await signInWithEmailAndPassword(auth, $("email").value, $("password").value);
     } catch (err) {
       // Same wording for every failure so the page does not reveal which accounts exist.
-      showMessage("เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน", "error");
+      showMessage(t("login.failed"), "error");
       console.error(err && err.code);
     }
   });
@@ -170,7 +169,7 @@ async function main() {
   $("signupForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("sName").value.trim();
-    setSignupStatus("กำลังสมัคร…", "");
+    setSignupStatus(t("login.signingUp"), "");
     signingUp = true;
     try {
       await createUserWithEmailAndPassword(auth, $("sEmail").value, $("sPassword").value);
@@ -182,7 +181,7 @@ async function main() {
     const registered = await registerProfile(name, setSignupStatus);
     signingUp = false;
     if (registered === "ok") await enter();
-    else if (registered === "failed") showFinish("สร้างบัญชีล็อกอินแล้ว แต่ลงทะเบียนในระบบไม่สำเร็จ กรอกชื่อแล้วลองอีกครั้ง");
+    else if (registered === "failed") showFinish(t("login.partial"));
   });
 
   $("finishForm").addEventListener("submit", async (e) => {
