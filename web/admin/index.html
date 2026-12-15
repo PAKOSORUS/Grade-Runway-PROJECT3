@@ -228,6 +228,28 @@
         </table>
       </section>
 
+      <section class="card" data-tab="Courses" data-tab-key="tab.admin.courses" aria-labelledby="h-courses">
+        <h2 id="h-courses" data-i18n="adm.coursesTitle">Course catalog</h2>
+        <p class="note" data-i18n="adm.coursesNote">Students pick courses from this list in the Runway Simulator. Courses cannot be deleted: deactivate one to remove it from the student list (rows students already picked keep working). Credits changes apply to existing student rows immediately.</p>
+        <form id="courseForm">
+          <div class="grid">
+            <label class="field"><span data-i18n="adm.courseCode">Course code</span> <input id="cCode" required maxlength="20" pattern="[A-Za-z0-9\-]+"></label>
+            <label class="field"><span data-i18n="adm.courseName">Course name</span> <input id="cName" required maxlength="100"></label>
+            <label class="field"><span data-i18n="adm.courseCredits">Credits</span> <input id="cCredits" type="number" min="0.5" max="12" step="any" required></label>
+          </div>
+          <div class="actions">
+            <button type="submit" id="cSave" data-i18n="adm.courseAdd">Add course</button>
+            <button type="button" id="cCancel" class="secondary" data-i18n="adm.courseCancel" hidden>Cancel editing</button>
+          </div>
+          <div class="status" id="courseStatus" role="alert"></div>
+        </form>
+        <table id="courseTable">
+          <thead><tr><th data-i18n="adm.courseCode">Course code</th><th data-i18n="adm.courseName">Course name</th><th data-i18n="adm.courseCredits">Credits</th><th data-i18n="adm.statusCol">Status</th><th></th></tr></thead>
+          <tbody id="courseBody"></tbody>
+        </table>
+        <div class="status" id="courseListStatus" role="alert"></div>
+      </section>
+
       <section class="card" data-tab="History" data-tab-key="tab.admin.history" aria-labelledby="h-history">
         <h2 id="h-history" data-i18n="adm.historyTitle">Change history</h2>
         <div class="grid">
@@ -238,6 +260,7 @@
               <option value="threshold">threshold</option>
               <option value="account">account</option>
               <option value="advisorAssignment">advisorAssignment</option>
+              <option value="courseCatalog">courseCatalog</option>
             </select>
           </label>
           <div><button id="hReload" type="button" class="secondary" data-i18n="adm.reload">Reload</button></div>

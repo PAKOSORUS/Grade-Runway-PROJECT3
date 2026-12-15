@@ -28,7 +28,7 @@ test.beforeEach(async () => {
     };
     for (const [id, u] of Object.entries(users)) await db.doc(`users/${id}`).set({ name: id, ...u });
     await db.doc("chatMessages/m1").set({ senderName: "S", content: "x", status: "pending" });
-    for (const p of ["reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu", "selfReportedCourses/c1"]) {
+    for (const p of ["reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu", "selfReportedCourses/c1", "courseCatalog/CS101"]) {
       await db.doc(p).set({ v: 1 });
     }
   });
@@ -59,7 +59,7 @@ test("nobody writes chatMessages from a client, not even a reviewer", async () =
 });
 
 test("every other collection is closed to clients, including admin", async () => {
-  for (const p of ["users/lec", "reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu"]) {
+  for (const p of ["users/lec", "reviewLocks/m1", "auditEvents/e1", "configChangeAudits/c1", "systemPolicy/current", "notifications/n1", "advisorAssignments/a1", "eligibilityResults/stu", "courseCatalog/CS101", "selfReportedCourses/c1"]) {
     for (const uid of ["lec", "adm", "stu"]) {
       await assertFails(as(uid).doc(p).get());
       await assertFails(as(uid).doc(p).set({ v: 2 }));

@@ -27,7 +27,7 @@
 | FR-27 | นิยามและประเมินเกณฑ์ "ผู้ผ่านเกณฑ์" (Admin ตั้งเกณฑ์ ใช้ตัดสิทธิ์ FR-16) (ผู้ใช้ยืนยันระดับแล้ว 2026-10-17) | [[20261017-01-user-role-advisor-eligibility-management#4. Functional Requirements]] | Backlog |
 | NFR-04 | ความปลอดภัยของเนื้อหา (ผู้รับไม่เห็นข้อความที่ยังไม่อนุมัติ/ถูกปฏิเสธ) | [[20261014-02-peer-advice-chat#5. Non-functional Requirements]] | Backlog |
 | NFR-05 | ความรับผิดชอบ/audit trail ของการตรวจข้อความ | [[20261014-02-peer-advice-chat#5. Non-functional Requirements]] | Backlog |
-| NFR-09 | ความปลอดภัยของคีย์บริการ AI ภายนอก (คีย์ไม่ถึงเบราว์เซอร์ เรียกผ่านหลังบ้าน จำกัดอัตรา; ปัจจุบันยังไม่เป็นไปตามข้อนี้ ดู Sprint 2) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
+| NFR-09 | ความปลอดภัยของคีย์บริการ AI ภายนอก (คีย์ไม่ถึงเบราว์เซอร์ เรียกผ่านหลังบ้าน จำกัดอัตรา; ปัจจุบันยังไม่เป็นไปตามข้อนี้ ดู Sprint 2) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
 
 ## ระดับความสำคัญ: กลาง
 
@@ -48,9 +48,10 @@
 | FR-30 | ออกจากระบบทุกหน้า และไม่ล็อกอินให้เด้งไปหน้า login (ผู้ใช้ยืนยันระดับแล้ว 2026-10-28) | [[20261027-01-self-registration-and-login#4. Functional Requirements]] | Backlog |
 | FR-31 | รายการที่สร้างใหม่บันทึก uid ของผู้สร้าง (ผู้ใช้ยืนยันระดับแล้ว 2026-10-28) | [[20261027-01-self-registration-and-login#4. Functional Requirements]] | Backlog |
 | NFR-07 | audit trail การเปลี่ยนบัญชี/บทบาท/การสมัครเอง (เพิ่ม 2026-10-27)/ความสัมพันธ์/เกณฑ์ผ่านเกณฑ์/ค่าตั้งการเชื่อมต่อ/นโยบายระบบ/threshold ความเสี่ยง (FR-08) (ผู้ใช้ยืนยันระดับแล้ว 2026-10-17) | [[20261017-01-user-role-advisor-eligibility-management#5. Non-functional Requirements]] | Backlog |
-| FR-32 | นักศึกษากรอกรายวิชาของตนเอง (ข้อมูลกรอกเอง แยกจากข้อมูลซิงก์ ห้ามใช้ประเมินความเสี่ยง มีเพดาน) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
-| FR-33 | จำลองเกรดที่ตั้งเป้า (Runway Simulator) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
-| NFR-08 | ความเป็นส่วนตัวของข้อมูลที่ส่งบริการ AI ภายนอก (ส่งขั้นต่ำ ไม่ระบุตัวบุคคล ให้ผู้ใช้เห็นก่อนส่ง) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
+| FR-37 | Admin จัดการรายการวิชากลาง (รหัสวิชาไม่ซ้ำแก้ไม่ได้ ชื่อ หน่วยกิต เพิ่ม/แก้/ปิด-เปิดใช้งาน ลบไม่ได้ ไม่เกิน 2000 วิชา audit ทุกการเปลี่ยน) (เพิ่ม 2026-12-15 ผู้ใช้ยืนยันระดับแล้ว 2026-12-15) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
+| FR-32 | นักศึกษาเลือกรายวิชาของตนจากรายการวิชากลาง กรอกเกรด (ข้อมูลกรอกเอง แยกจากข้อมูลซิงก์ ห้ามใช้ประเมินความเสี่ยง เลือกซ้ำไม่ได้ ไม่เกิน 50 วิชา ห้ามแสดงต่อครู/ผู้ตรวจ/Admin) (เพิ่ม 2026-12-15; แก้ 2026-12-15 ให้เลือกจากรายการกลางตาม FR-37) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
+| FR-33 | จำลองเกรดที่ตั้งเป้า (Runway Simulator) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
+| NFR-08 | ความเป็นส่วนตัวของข้อมูลที่ส่งบริการ AI ภายนอก (ส่งขั้นต่ำ ไม่ระบุตัวบุคคล ให้ผู้ใช้เห็นก่อนส่ง) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
 | FR-35 | นำเข้าข้อมูลการเรียนจากไฟล์ JSON/CSV ผ่านหน้า Admin (จับคู่ learnerId/อีเมล) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-02-learning-data-file-import#4. Functional Requirements]] | Backlog |
 | FR-36 | ตรวจไฟล์ก่อนบันทึกและปฏิเสธทั้งรอบเมื่อข้อมูลผิด (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-02-learning-data-file-import#4. Functional Requirements]] | Backlog |
 
@@ -60,7 +61,7 @@
 |------|--------|---------------|-------|
 | FR-09 | เก็บประวัติการแจ้งเตือนและคำแนะนำ | [[20261014-01-student-risk-alert#4. Functional Requirements]] | Backlog |
 | FR-17 | AI ช่วยวิเคราะห์เชิงลบ/ไม่เชิงลบ (ผู้ตรวจยืนยัน) | [[20261014-02-peer-advice-chat#4. Functional Requirements]] | Backlog |
-| FR-34 | ขอแผนการเรียนจาก AI (Runway Coach) (เพิ่ม 2026-12-15 ระดับรอผู้ใช้ยืนยัน) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
+| FR-34 | ขอแผนการเรียนจาก AI (Runway Coach) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
 
 ## Sprint 2: งานเทคนิคที่ยังไม่มี spec
 
