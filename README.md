@@ -7,7 +7,7 @@
 
 - ตารางสิทธิ์ของทั้ง 4 บทบาท: [ACL.md](ACL.md)
 - วิธีรันและโครงสร้างโค้ด: [CLAUDE.md](CLAUDE.md)
-- เว็บ rules และ indexes deploy แล้ว (hosting) ส่วน Cloud Functions ยังไม่ได้ deploy ดูหัวข้อ "URL ออนไลน์" ด้านล่าง
+- เว็บ rules indexes และ Cloud Functions deploy แล้ว ดูหัวข้อ "สถานะการ deploy" ด้านล่าง
 
 ## เอกสารและผู้ช่วยของ Module 2
 
@@ -50,7 +50,7 @@
 | เรียก callable function | `unauthenticated` ("ต้องเข้าสู่ระบบก่อน") |
 | เปิดหน้า `/admin/`, `/review-queue/`, `/dashboard/` | ถูกพาไปหน้า `/login/` ก่อนโหลดข้อมูลใด ๆ |
 
-ตรวจแล้ว: แถวแรก (Firestore ตรง) ทดสอบด้วยเทสต์บน emulator และบนโปรเจกต์จริงหลัง deploy ด้วยการเรียก REST ของ Firestore โดยไม่แนบ token ได้ `403 PERMISSION_DENIED` ทั้ง `chatMessages` และ `users` ส่วนแถวที่สอง (callable) ตรวจกับของจริงไม่ได้ เพราะ Functions ยังไม่ได้ deploy ตอนนี้ดูผลได้จากเทสต์เท่านั้น
+ตรวจแล้ว: แถวแรก (Firestore ตรง) ทดสอบด้วยเทสต์บน emulator และบนโปรเจกต์จริงหลัง deploy ด้วยการเรียก REST ของ Firestore โดยไม่แนบ token ได้ `403 PERMISSION_DENIED` ทั้ง `chatMessages` และ `users` ส่วนแถวที่สอง (callable) ตรวจกับของจริงหลัง deploy Functions เมื่อ 2026-12-15 ด้วยการ POST ไปที่ `listCourseCatalog` โดยไม่แนบ token ได้ `401 UNAUTHENTICATED` (ไม่ได้ลองฟังก์ชันอื่นกับของจริง ที่เหลือดูผลได้จากเทสต์บน emulator)
 
 ### เทสต์
 
@@ -79,6 +79,6 @@ https://grade-runway-project.web.app
 | Hosting (`web/`) | deploy แล้ว |
 | Firestore Rules (`firebase/firestore.rules`) | deploy แล้ว |
 | Firestore Indexes (`firestore.indexes.json`) | deploy แล้ว |
-| Cloud Functions (`functions/`) | **ยังไม่ได้ deploy** |
+| Cloud Functions (`functions/`) | deploy แล้ว 35 ตัว (2026-12-15) |
 
-**หมายเหตุ:** Cloud Functions ยังไม่ได้ deploy เพราะโปรเจกต์อยู่แผน Spark (Functions ต้องใช้แผน Blaze) ปุ่มและหน้าที่ต้องเรียก backend จึงยังใช้ไม่ได้บนเว็บจริง: เข้าหน้า login ได้ แต่หลังล็อกอินหรือสมัคร คาดว่าหน้าจะขึ้น "ระบบหลังบ้านยังไม่เปิดใช้งาน ลองใหม่ภายหลัง" (ทดสอบกรณีนี้แล้วบน emulator ที่ปิด Functions แต่ยังไม่ได้ลองล็อกอินบนเว็บจริง) ทดสอบการทำงานเต็มรูปแบบได้เฉพาะบน emulator (ดูขั้นตอนใน [CLAUDE.md](CLAUDE.md)) จนกว่าจะอัปเกรดเป็น Blaze แล้วรัน `firebase deploy --only functions`
+**หมายเหตุ:** โปรเจกต์ `grade-runway-project` อัปเกรดเป็นแผน Blaze แล้ว และ Cloud Functions ครบ 35 ตัวตรงกับ `functions/index.js` (ตรวจด้วย `firebase functions:list`) หน้าที่ต้องเรียก backend จึงใช้บนเว็บจริงได้ แต่ข้อมูลบน Firestore จริงเริ่มว่าง (เช่น รายการวิชากลางต้องให้ Admin เพิ่มก่อน) และ **ห้ามรันสคริปต์ seed กับโปรเจกต์จริง** (ใช้กับ emulator เท่านั้น) ส่วน Runway Coach (ขอแผนจาก AI) ใช้บนเว็บจริงไม่ได้ เพราะ `openrouter-config.js` ไม่ถูก deploy ยังไม่ได้ลองล็อกอินใช้งานบนเว็บจริงด้วยบัญชีจริง ถ้าแก้ฟังก์ชันต้องรัน `firebase deploy --only functions` ใหม่ ทดสอบเต็มรูปแบบแบบไม่กระทบข้อมูลจริงได้บน emulator (ดูขั้นตอนใน [CLAUDE.md](CLAUDE.md))

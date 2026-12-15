@@ -30,7 +30,7 @@ npx serve web
 ข้อมูลใน emulator หายเมื่อปิด ต้อง seed ใหม่
 
 ## โหมดโปรเจกต์จริง
-ต้อง deploy Cloud Functions ก่อน (ใช้แผน Blaze ยังไม่ได้ทำ) และมี `firebase-config.js`: คัดลอก `firebase-config.example.js` เป็น `firebase-config.js` แล้ววางค่า `firebaseConfig` ของเว็บแอป (ไฟล์นี้ถูก git ignore) บัญชีต้องมีเอกสาร `users/{uid}` ที่ `status: "active"` และ `roles` มี `lecturer` หรือ `admin`
+Cloud Functions deploy แล้วบนแผน Blaze (2026-12-15) ต้องมี `firebase-config.js`: คัดลอก `firebase-config.example.js` เป็น `firebase-config.js` แล้ววางค่า `firebaseConfig` ของเว็บแอป (ไฟล์นี้ถูก git ignore) บัญชีต้องมีเอกสาร `users/{uid}` ที่ `status: "active"` และ `roles` มี `lecturer` หรือ `admin`
 
 ## ข้อควรระวัง
 - เป็น prototype ใช้กับข้อมูลตัวอย่างเท่านั้น
