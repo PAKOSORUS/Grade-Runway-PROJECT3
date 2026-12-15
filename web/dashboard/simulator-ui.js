@@ -8,7 +8,7 @@
 // touches Firestore. The grades picked for courses that have none ("expected")
 // stay in this page's memory only.
 //
-// Runway Coach (below the result): on a button press, the typed courses and the
+// Runway Coach (below the result): on a button press, the chosen courses and the
 // simulate() figures go to an external AI service (shared/ai.js) which writes a
 // study plan. buildCoachInput is the only thing that decides what is sent and the
 // page shows that exact object first. The plan is kept in this page's memory only
@@ -24,6 +24,7 @@ const MAX_CREDITS = 12;
 let call = null;
 let bound = false;
 let courses = [];
+let catalog = []; // active catalog courses the student may pick
 let threshold = null;
 let editingId = null;
 const expected = new Map(); // courseId -> points chosen in the simulator (never saved)
@@ -200,8 +201,13 @@ function renderList() {
     row.setAttribute("data-testid", "sim-course-row");
 
     const head = el("div", undefined, "sim-head");
-    head.append(el("strong", c.name), el("span", t("simu.credits", { n: c.credits }), "muted"), el("span", gradeText(c.grade)));
+    head.append(el("strong", `${c.code} — ${c.name}`), el("span", t("simu.credits", { n: c.credits }), "muted"), el("span", gradeText(c.grade)));
     row.append(head, el("div", t("simu.unverified"), "note sim-badge"));
+    if (c.catalogActive === false) {
+      const badge = el("span", t("simu.inactiveBadge"), "badge warn");
+      badge.dataset.testid = "sim-inactive-badge";
+      row.append(badge);
+    }
 
     if (c.grade === null) {
       const label = el("label", t("simu.expectedGrade"), "field");
@@ -223,17 +229,60 @@ function renderList() {
     const edit = el("button", t("simu.edit"));
     edit.type = "button";
     edit.className = "sim-edit";
-    edit.setAttribute("aria-label", t("simu.editAria", { name: c.name }));
+    edit.setAttribute("aria-label", t("simu.editAria", { name: c.code }));
     edit.addEventListener("click", () => startEdit(c));
     const del = el("button", t("simu.delete"));
     del.type = "button";
     del.className = "sim-delete";
-    del.setAttribute("aria-label", t("simu.deleteAria", { name: c.name }));
+    del.setAttribute("aria-label", t("simu.deleteAria", { name: c.code }));
     del.addEventListener("click", () => removeCourse(c));
     actions.append(edit, del);
     row.append(actions);
     box.append(row);
   }
+}
+
+// Credits are not part of the option text: the Credits field next to the dropdown shows them.
+const optionText = (c) => `${c.code} — ${c.name}`;
+
+// Fill the dropdown with active catalog courses not yet picked (the course of the
+// row being edited stays), filtered by the search box (code or name).
+function renderCourseOptions() {
+  const sel = $("simCourse");
+  const keep = sel.value;
+  const q = $("simCourseSearch").value.trim().toLowerCase();
+  const taken = new Set(courses.filter((c) => c.courseId !== editingId).map((c) => c.catalogCourseId));
+  const editing = editingId ? courses.find((c) => c.courseId === editingId) : null;
+  const pool = [...catalog.filter((c) => !taken.has(c.catalogCourseId))];
+  if (editing && !pool.some((c) => c.catalogCourseId === editing.catalogCourseId)) pool.push(editing);
+  pool.sort((a, b) => a.code.localeCompare(b.code));
+  sel.replaceChildren();
+  const first = el("option", t("sim.chooseCourse"));
+  first.value = "";
+  sel.append(first);
+  let shown = 0;
+  for (const c of pool) {
+    if (q && !c.code.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q) && c.catalogCourseId !== (editing && editing.catalogCourseId)) continue;
+    shown++;
+    const o = el("option", optionText(c));
+    o.value = c.catalogCourseId;
+    o.dataset.credits = String(c.credits);
+    sel.append(o);
+  }
+  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  $("simNoMatch").hidden = !(q && shown === 0);
+  showCredits();
+}
+
+function showCredits() {
+  const o = $("simCourse").selectedOptions[0];
+  $("simCreditsText").textContent = o && o.value ? String(o.dataset.credits) : "-";
+}
+
+function setFormEnabled() {
+  const empty = catalog.length === 0 && courses.length === 0;
+  $("simForm").hidden = empty;
+  $("simCatalogEmpty").hidden = !empty;
 }
 
 function resetForm() {
@@ -242,23 +291,31 @@ function resetForm() {
   $("simSave").textContent = t("simu.add");
   $("simCancel").hidden = true;
   setFormError("");
+  renderCourseOptions();
 }
 
 function startEdit(c) {
   editingId = c.courseId;
-  $("simName").value = c.name;
-  $("simCredits").value = String(c.credits);
+  $("simCourseSearch").value = "";
+  renderCourseOptions();
+  $("simCourse").value = c.catalogCourseId;
+  showCredits();
   $("simGrade").value = c.grade === null ? "" : String(c.grade);
   $("simSave").textContent = t("simu.saveEdit");
   $("simCancel").hidden = false;
   setFormError("");
-  $("simName").focus();
+  $("simCourse").focus();
 }
 
+let reloadSeq = 0; // only the newest reload may write its result to the page
+
 async function reload() {
+  const mine = ++reloadSeq;
   try {
-    const [list, situation] = await Promise.all([call.listMyCourses({}), call.getLearnerSituation({})]);
+    const [list, cat, situation] = await Promise.all([call.listMyCourses({}), call.listCourseCatalog({}), call.getLearnerSituation({})]);
+    if (mine !== reloadSeq) return; // a newer reload started while this one was waiting
     courses = list.data;
+    catalog = cat.data;
     threshold = situation.data.gradeThreshold ? situation.data.gradeThreshold.value : null;
     // an expectation only makes sense for a course that exists and still has no grade
     for (const id of [...expected.keys()]) {
@@ -266,9 +323,12 @@ async function reload() {
       if (!c || c.grade !== null) expected.delete(id);
     }
     showUnavailable(false);
+    setFormEnabled();
+    renderCourseOptions();
     renderList();
     renderResult();
   } catch (err) {
+    if (mine !== reloadSeq) return;
     console.error(err);
     showUnavailable(true);
   }
@@ -276,17 +336,11 @@ async function reload() {
 
 async function saveCourse(e) {
   e.preventDefault();
-  const name = $("simName").value.trim();
-  const creditsText = $("simCredits").value.trim();
-  const credits = Number(creditsText);
-  const gradeText = $("simGrade").value;
-  if (!name) return setFormError(t("simu.errName"));
-  if (name.length > 100) return setFormError(t("simu.errNameLong"));
-  if (creditsText === "" || !Number.isFinite(credits) || credits <= 0 || credits > MAX_CREDITS) {
-    return setFormError(t("simu.errCredits", { max: MAX_CREDITS }));
-  }
+  const catalogCourseId = $("simCourse").value;
+  const gradeValue = $("simGrade").value;
+  if (!catalogCourseId) return setFormError(t("simu.errCourse"));
   setFormError("");
-  const payload = { name, credits, grade: gradeText === "" ? null : Number(gradeText) };
+  const payload = { catalogCourseId, grade: gradeValue === "" ? null : Number(gradeValue) };
   if (editingId) payload.courseId = editingId;
   $("simSave").disabled = true;
   try {
@@ -302,7 +356,7 @@ async function saveCourse(e) {
 }
 
 async function removeCourse(c) {
-  if (!window.confirm(t("simu.confirmDelete", { name: c.name }))) return;
+  if (!window.confirm(t("simu.confirmDelete", { name: c.code }))) return;
   try {
     await call.deleteMyCourse({ courseId: c.courseId });
     if (editingId === c.courseId) resetForm();
@@ -321,6 +375,7 @@ function relabel() {
   $("simGrade").value = picked;
   $("simSave").textContent = editingId ? t("simu.saveEdit") : t("simu.add");
   if (!$("simBody").hidden) {
+    renderCourseOptions();
     renderList();
     renderResult();
   } else if (!$("simUnavailable").hidden) showUnavailable(true);
@@ -338,6 +393,10 @@ export async function loadSimulator(callables, roles) {
     onLangChange(relabel);
     $("simForm").addEventListener("submit", saveCourse);
     $("simCancel").addEventListener("click", resetForm);
+    $("simCourseSearch").addEventListener("input", renderCourseOptions);
+    $("simCourse").addEventListener("change", showCredits);
+    $("simCourseSearch").addEventListener("input", renderCourseOptions);
+    $("simCourse").addEventListener("change", showCredits);
     $("coachAsk").addEventListener("click", askCoach);
   }
   resetForm();

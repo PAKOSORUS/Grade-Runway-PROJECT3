@@ -93,8 +93,18 @@
     .coach details summary { cursor: pointer; font-size: 0.875rem; }
     .coach details summary:focus-visible { outline: 3px solid var(--status-info); outline-offset: 2px; }
     .coach pre { margin: 8px 0 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 8px; background: #F6F6F8; font-size: 0.8125rem; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .sim-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
-    .sim-form-grid label.field { max-width: none; }
+    /* search | course (wide) | credits (narrow, number only) | grade; buttons on their own row */
+    .sim-form-grid { display: grid; gap: 12px; grid-template-columns: minmax(150px, 1fr) minmax(240px, 2.4fr) 76px minmax(150px, 1fr); align-items: start; }
+    .sim-form-grid label.field { max-width: none; display: block; font-weight: 500; }
+    .sim-form-grid > * { min-width: 0; }
+    .sim-form-grid label.field > span { display: block; margin-bottom: 4px; }
+    .sim-form-grid select, .sim-form-grid input { display: block; width: 100%; min-width: 0; box-sizing: border-box; text-overflow: ellipsis; }
+    .sim-credits-value { display: flex; align-items: center; min-height: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .sim-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .sim-no-match { display: block; margin: 4px 0 0; font-size: 0.875rem; }
+    .sim-no-match[hidden] { display: none; }
+    @media (max-width: 1023px) { .sim-form-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sim-form-grid .sim-course-field { grid-column: 1 / -1; } }
+    @media (max-width: 520px) { .sim-form-grid { grid-template-columns: minmax(0, 1fr); } }
     #simCancel { background: var(--color-bg-surface); color: var(--color-brand); border: 1px solid var(--color-brand); }
     #simCancel:hover { background: var(--color-bg-page); }
     #simFormError { color: var(--status-danger-text); font-weight: 600; margin-top: 8px; }
@@ -140,16 +150,18 @@
 
     <section class="card" id="simCard" data-tab="Runway Simulator" data-tab-key="tab.dashboard.simulator" data-tab-order="1" aria-labelledby="h-sim" hidden>
       <h2 id="h-sim">Runway Simulator</h2>
-      <p class="note" data-i18n="sim.intro">Enter courses and the grades you expect, then see your average and the grade you need in the remaining courses to stay out of the risk zone. Entered by the student; not confirmed with the university.</p>
+      <p class="note" data-i18n="sim.intro">Pick your courses from the list and enter the grades you expect, then see your average and the grade you need in the remaining courses to stay out of the risk zone. Entered by the student; not confirmed with the university.</p>
       <div id="simUnavailable" class="banner danger" role="alert" hidden></div>
       <div id="simBody">
-        <p class="note" id="simPrivacy" data-i18n="sim.privacy">The system stores the course names, credits and grades you enter. Only you can see them (advisors, reviewers and administrators cannot). They are used only by this simulator, never in the official risk assessment, and you can edit or delete them at any time. The exception is when you press "Ask AI for a plan" in Runway Coach: then they are sent to an external AI service to write the plan, as described in that section.</p>
+        <p class="note" id="simPrivacy" data-i18n="sim.privacy">The system stores the courses you pick and the grades you enter. Only you can see them (advisors, reviewers and administrators cannot). They are used only by this simulator, never in the official risk assessment, and you can edit or delete them at any time. The exception is when you press "Ask AI for a plan" in Runway Coach: then they are sent to an external AI service to write the plan, as described in that section.</p>
+        <p id="simCatalogEmpty" class="banner warn" role="status" data-i18n="sim.catalogEmpty" hidden>No courses are available in the system yet. Please contact the administrator.</p>
         <form id="simForm" novalidate>
           <div class="sim-form-grid">
-            <label class="field"><span data-i18n="sim.name">Course name</span> <input id="simName" type="text" maxlength="100" autocomplete="off"></label>
-            <label class="field"><span data-i18n="sim.credits">Credits</span> <input id="simCredits" type="number" min="0.5" max="12" step="0.5" inputmode="decimal"></label>
+            <label class="field"><span data-i18n="sim.search">Search courses</span> <input id="simCourseSearch" type="search" autocomplete="off" data-i18n-placeholder="sim.searchPlaceholder" placeholder="Code or name"></label>
+            <label class="field sim-course-field"><span data-i18n="sim.course">Course</span> <select id="simCourse"></select><span id="simNoMatch" class="muted sim-no-match" role="status" data-i18n="sim.noMatch" hidden>No course matches your search</span></label>
+            <label class="field"><span data-i18n="sim.credits">Credits</span> <output id="simCreditsText" class="sim-credits-value" for="simCourse">-</output></label>
             <label class="field"><span data-i18n="sim.grade">Grade</span> <select id="simGrade"></select></label>
-            <div><button id="simSave" type="submit" data-i18n="sim.add">Add course</button> <button id="simCancel" type="button" data-i18n="sim.cancel" hidden>Cancel editing</button></div>
+            <div class="sim-form-actions"><button id="simSave" type="submit" data-i18n="sim.add">Add course</button> <button id="simCancel" type="button" data-i18n="sim.cancel" hidden>Cancel editing</button></div>
           </div>
           <div id="simFormError" role="alert" hidden></div>
         </form>
@@ -166,7 +178,7 @@
         <div id="simCoach" class="coach" aria-labelledby="h-coach">
           <h3 id="h-coach" data-i18n="coach.title">Runway Coach</h3>
           <p class="note" data-i18n="coach.intro">Let AI turn the numbers above into a study plan: which course deserves your time first and what to do each week. The grade figures still come from the simulator; the AI does not calculate them or decide your risk.</p>
-          <p class="note" data-i18n="coach.privacy">When you press the button, the course names, credits, grades and the simulator's figures are sent to an external AI service (OpenRouter) to write the plan. Your name, student ID and email are not sent, and the system does not save the plan. Course names are sent exactly as you typed them, so keep personal information out of course names.</p>
+          <p class="note" data-i18n="coach.privacy">When you press the button, the course names, credits, grades and the simulator's figures are sent to an external AI service (OpenRouter) to write the plan. Your name, student ID and email are not sent, and the system does not save the plan. </p>
           <details class="coach-sent">
             <summary data-i18n="coach.showSent">See the data that will be sent to the AI</summary>
             <pre id="coachSentJson"></pre>

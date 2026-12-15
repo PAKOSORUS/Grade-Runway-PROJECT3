@@ -67,7 +67,19 @@ export const BACKEND_TEXT = [
     "บันทึกสรุป AI ไม่ได้: ไม่ได้ถือล็อกที่ใช้ได้ (หมดเวลา ถูกปลด หรือผู้อื่นล็อกต่อ)",
     "Cannot save the AI summary: you do not hold a valid lock (it expired, was released, or another reviewer locked it)",
   ],
-  // courses.js
+  // catalog.js / courses.js
+  ["รหัสวิชาต้องยาว 1-{n} ตัวอักษร และใช้ได้เฉพาะ A-Z 0-9 และ -", "The course code must be 1-{n} characters, using only A-Z, 0-9 and -"],
+  ["รหัสอ้างอิงรายวิชาไม่ถูกต้อง", "Invalid course reference"],
+  ["รหัสวิชานี้มีอยู่ในรายการแล้ว", "This course code already exists in the catalog"],
+  ["รายการวิชากลางมีได้ไม่เกิน {n} วิชา", "The catalog can hold at most {n} courses"],
+  ["แก้ไขรหัสวิชาไม่ได้", "The course code cannot be changed"],
+  ["ไม่พบรายวิชาในรายการกลาง", "Course not found in the catalog"],
+  ["ต้องระบุรายวิชา", "A course is required"],
+  ["สถานะต้องเป็น active หรือ inactive", "Status must be active or inactive"],
+  ["รหัสแถวรายวิชาไม่ถูกต้อง", "Invalid course row id"],
+  ["ต้องเลือกรายวิชา", "Please select a course"],
+  ["เลือกรายวิชานี้ไปแล้ว", "You have already selected this course"],
+  ["รายวิชานี้ถูกปิดใช้งาน", "This course has been deactivated"],
   ["ต้องระบุชื่อวิชา", "A course name is required"],
   ["ชื่อวิชายาวเกิน {n} ตัวอักษร", "The course name is longer than {n} characters"],
   ["หน่วยกิตต้องเป็นตัวเลขมากกว่า 0 และไม่เกิน {n}", "Credits must be a number greater than 0 and at most {n}"],
@@ -169,7 +181,7 @@ export const BACKEND_TEXT = [
   // thresholds.js
   ["ค่า threshold ต้องเป็นตัวเลข", "The threshold must be a number"],
   ["ค่า threshold ของการเข้าเรียนและการส่งงานต้องอยู่ระหว่าง 0-100", "The attendance and submission thresholds must be between 0 and 100"],
-  ["ค่า threshold ของเกรดต้องไม่ติดลบ", "The grade threshold must not be negative"],
+  ["ค่า threshold ของเกรดต้องอยู่ระหว่าง 0-4.0 และเพิ่มทีละ 0.5", "The grade threshold must be between 0 and 4.0, in steps of 0.5"],
   [
     "ค่า threshold ของแนวโน้มต้องเป็นจำนวนช่วงเวลาที่ลดลงต่อเนื่อง (จำนวนเต็ม 1 ขึ้นไป)",
     "The trend threshold must be a number of consecutive declining periods (an integer of 1 or more)",

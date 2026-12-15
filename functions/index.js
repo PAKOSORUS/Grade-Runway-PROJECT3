@@ -14,6 +14,7 @@ const situation = require("./lib/situation");
 const sync = require("./lib/sync");
 const register = require("./lib/register");
 const courses = require("./lib/courses");
+const catalog = require("./lib/catalog");
 
 initializeApp();
 const db = getFirestore();
@@ -46,6 +47,9 @@ exports.saveAiSummary = wrap(chat.saveAiSummary);
 exports.listMyCourses = wrap(courses.listMyCourses);
 exports.saveMyCourse = wrap(courses.saveMyCourse);
 exports.deleteMyCourse = wrap(courses.deleteMyCourse);
+exports.listCourseCatalog = wrap(catalog.listCourseCatalog);
+exports.saveCatalogCourse = wrap(catalog.saveCatalogCourse);
+exports.setCatalogCourseStatus = wrap(catalog.setCatalogCourseStatus);
 
 exports.registerSelf = wrap(register.registerSelf);
 exports.getMyProfile = wrap(register.getMyProfile);

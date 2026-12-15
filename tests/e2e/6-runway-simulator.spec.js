@@ -1,10 +1,16 @@
 const path = require("path");
-const { test, expect } = require("@playwright/test");
+const { test, expect: baseExpect } = require("@playwright/test");
 const { login } = require("./helpers");
+
+// The Functions emulator starts each callable on its first call, which can take several seconds, so a
+// wait for the result of a Backend call gets a longer limit than the 5 s default (still condition based).
+const expect = baseExpect.configure({ timeout: 20000 });
 
 // Emulator only. Needs: emulators running, seeded accounts and TEST_PASSWORD set. The tests create their
 // own grade rule in riskThresholdRules (the seed has none) and put back whatever grade rules existed when
-// they finish. firebase-admin is taken from functions/node_modules and talks to the Firestore emulator only.
+// they finish. They also create their own catalog courses (ids start with E2E-) in courseCatalog and delete
+// them afterwards; the seeded catalog courses are not touched. The page language is forced to Thai because
+// the assertions below read Thai text (the app default is English). firebase-admin is taken from functions/node_modules and talks to the Firestore emulator only.
 process.env.FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
 const admin = require(path.resolve(__dirname, "../../functions/node_modules/firebase-admin"));
 if (!admin.apps.length) admin.initializeApp({ projectId: "demo-grade-runway" });
@@ -13,6 +19,22 @@ const db = admin.firestore();
 const STUDENT1 = "stu-1";
 const STUDENT2 = "stu-2";
 const BASE_RULE = 2.5;
+
+// Catalog courses owned by this spec. E2E-OLD is inactive.
+const CATALOG = {
+  "E2E-MATH": { name: "E2E Calculus", credits: 3, status: "active" },
+  "E2E-STAT": { name: "E2E Statistics", credits: 4, status: "active" },
+  "E2E-ART": { name: "E2E Art", credits: 2, status: "active" },
+  "E2E-OLD": { name: "E2E Retired", credits: 2, status: "inactive" },
+};
+async function resetCatalog() {
+  for (const [code, c] of Object.entries(CATALOG)) {
+    await db.collection("courseCatalog").doc(code).set({ code, ...c, createdAt: new Date(), updatedAt: new Date() });
+  }
+}
+async function removeCatalog() {
+  await Promise.all(Object.keys(CATALOG).map((code) => db.collection("courseCatalog").doc(code).delete()));
+}
 
 async function clearCourses(uid) {
   const snap = await db.collection("selfReportedCourses").where("learnerId", "==", uid).get();
@@ -37,38 +59,62 @@ async function restoreGradeRules() {
   await Promise.all(savedRules.map((r) => db.collection("riskThresholdRules").doc(r.id).set(r.data)));
 }
 
+// A page whose language is Thai (set before any script runs).
+async function thaiPage(browser) {
+  const ctx = await browser.newContext();
+  await ctx.addInitScript(() => localStorage.setItem("gr.lang", "th"));
+  return { ctx, page: await ctx.newPage() };
+}
+
 const rows = (page) => page.locator('[data-testid="sim-course-row"]');
+
+// The dashboard shows one pill tab at a time; the Simulator card is not the first one.
+async function selectSimTab(page) {
+  const card = page.locator("#simCard");
+  await expect(card).toHaveAttribute("aria-labelledby", /pill-tab-\d+/, { timeout: 20000 });
+  const tabId = await card.getAttribute("aria-labelledby");
+  await page.click("#" + tabId);
+}
 
 async function openSim(page, who = "student1") {
   await login(page, who, "/dashboard/");
+  await selectSimTab(page);
   await expect(page.locator("#simCard")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", /.+/);
 }
 
-// grade: "" (none) or a points value as string
-async function addCourse(page, name, credits, grade, expectedRows) {
-  await page.fill("#simName", name);
-  await page.fill("#simCredits", String(credits));
+const courseOptions = (page) => page.locator("#simCourse option:not([value=''])");
+
+// Pick a catalog course (by code) with the search box and dropdown. grade: "" (none) or a points value as string.
+async function addCourse(page, code, grade, expectedRows) {
+  await page.fill("#simCourseSearch", code);
+  await page.selectOption("#simCourse", code);
   await page.selectOption("#simGrade", grade);
   await page.click("#simSave");
   await expect(rows(page)).toHaveCount(expectedRows);
   await expect(page.locator("#simSave")).toBeEnabled();
+  await expect(page.locator("#simCourse")).toHaveValue("");
 }
 
 test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
+  test.describe.configure({ timeout: 90000 });
   test.beforeAll(async () => {
     await snapshotGradeRules();
     await setGradeRule(BASE_RULE);
+    await resetCatalog();
   });
   test.afterAll(async () => {
     await restoreGradeRules();
+    await removeCatalog();
     await clearCourses(STUDENT1);
     await clearCourses(STUDENT2);
   });
-  test.beforeEach(async () => {
+  test.beforeEach(async ({ page }) => {
+    await page.context().addInitScript(() => localStorage.setItem("gr.lang", "th"));
     await clearCourses(STUDENT1);
     await clearCourses(STUDENT2);
     await setGradeRule(BASE_RULE);
+    await resetCatalog();
   });
 
   test("1. card is for students only", async ({ page, browser }) => {
@@ -98,25 +144,53 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
     await ctx4.close();
   });
 
-  test("2. add, edit, delete a course", async ({ page }) => {
+  test("2. pick from the dropdown, credits show automatically, picked course leaves the list, edit grade, delete", async ({ page }) => {
     await openSim(page);
     await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "no-courses");
     await expect(page.locator("#simPrivacy")).toBeVisible();
+    // there is no free-text name or credits input any more
+    await expect(page.locator("#simName")).toHaveCount(0);
+    await expect(page.locator("#simCredits")).toHaveCount(0);
 
-    await addCourse(page, "MATH101", 3, "2", 1);
-    const row = rows(page).first();
-    await expect(row).toContainText("MATH101");
-    await expect(row).toContainText("3 หน่วยกิต");
-    await expect(row).toContainText("กรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย");
+    // search filters by code or name; inactive courses are never offered
+    await page.fill("#simCourseSearch", "e2e");
+    await expect(courseOptions(page)).toHaveCount(3);
+    await expect(page.locator("#simCourse")).not.toContainText("E2E-OLD");
+    await page.fill("#simCourseSearch", "e2e statistics");
+    await expect(courseOptions(page)).toHaveCount(1);
+    await expect(courseOptions(page).first()).toHaveText("E2E-STAT — E2E Statistics");
+    await expect(page.locator("#simNoMatch")).toBeHidden();
+    await page.fill("#simCourseSearch", "zzz-no-match");
+    await expect(courseOptions(page)).toHaveCount(0);
+    await expect(page.locator("#simNoMatch")).toBeVisible();
+    await expect(page.locator("#simNoMatch")).toHaveText("ไม่พบวิชาที่ตรงกับคำค้น");
 
-    await row.locator(".sim-edit").click();
-    await expect(page.locator("#simName")).toHaveValue("MATH101");
-    await expect(page.locator("#simCancel")).toBeVisible();
-    await page.fill("#simName", "MATH102");
-    await page.fill("#simCredits", "4");
+    // credits come from the catalog and show as read-only text
+    await page.fill("#simCourseSearch", "E2E-MATH");
+    await page.selectOption("#simCourse", "E2E-MATH");
+    await expect(page.locator("#simCreditsText")).toHaveText("3");
+    await page.selectOption("#simGrade", "2");
     await page.click("#simSave");
-    await expect(rows(page).first()).toContainText("MATH102");
-    await expect(rows(page).first()).toContainText("4 หน่วยกิต");
+    await expect(rows(page)).toHaveCount(1);
+    const row = rows(page).first();
+    await expect(row).toContainText("E2E-MATH");
+    await expect(row).toContainText("E2E Calculus");
+    await expect(row).toContainText("3 หน่วยกิต");
+    await expect(row).toContainText("เกรดกรอกโดยนักศึกษา ยังไม่ได้ยืนยันกับมหาวิทยาลัย");
+
+    // the picked course is gone from the dropdown
+    await page.fill("#simCourseSearch", "E2E-");
+    await expect(courseOptions(page)).toHaveCount(2);
+    await expect(page.locator("#simCourse")).not.toContainText("E2E-MATH");
+
+    // editing keeps the row's own course selectable; only the grade changes
+    await row.locator(".sim-edit").click();
+    await expect(page.locator("#simCourse")).toHaveValue("E2E-MATH");
+    await expect(page.locator("#simCreditsText")).toHaveText("3");
+    await expect(page.locator("#simCancel")).toBeVisible();
+    await page.selectOption("#simGrade", "4");
+    await page.click("#simSave");
+    await expect(rows(page).first()).toContainText("A (4)");
     await expect(rows(page)).toHaveCount(1);
     await expect(page.locator("#simCancel")).toBeHidden();
 
@@ -124,14 +198,55 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
     await rows(page).first().locator(".sim-delete").click();
     await expect(rows(page)).toHaveCount(0);
     await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "no-courses");
+    // deleting frees the course again
+    await page.fill("#simCourseSearch", "E2E-MATH");
+    await expect(courseOptions(page)).toHaveCount(1);
+  });
+
+  test("2b. a course deactivated by Admin leaves the dropdown, but the existing row stays with a badge and still counts", async ({ page }) => {
+    await openSim(page);
+    await addCourse(page, "E2E-ART", "3", 1);
+    await expect(rows(page).first()).not.toContainText("วิชานี้ถูกปิดโดยผู้ดูแลระบบ");
+
+    await db.collection("courseCatalog").doc("E2E-ART").update({ status: "inactive" });
+    await page.reload();
+    await selectSimTab(page); // a reload goes back to the first tab
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText("E2E-ART");
+    await expect(rows(page).first().locator(".badge.warn")).toHaveText("วิชานี้ถูกปิดโดยผู้ดูแลระบบ");
+    await expect(page.locator("#simMean")).toHaveText("3.00");
+    await page.fill("#simCourseSearch", "E2E-ART");
+    await expect(courseOptions(page)).toHaveCount(0);
+
+    // the grade of that row is still editable
+    await rows(page).first().locator(".sim-edit").click();
+    await expect(page.locator("#simCourse")).toHaveValue("E2E-ART");
+    await page.selectOption("#simGrade", "2");
+    await page.click("#simSave");
+    await expect(page.locator("#simMean")).toHaveText("2.00");
+    await expect(rows(page).first()).toContainText("วิชานี้ถูกปิดโดยผู้ดูแลระบบ");
+  });
+
+  test("2c. credits follow the catalog; the form rejects an empty selection", async ({ page }) => {
+    await openSim(page);
+    await page.selectOption("#simGrade", "3");
+    await page.click("#simSave");
+    await expect(page.locator("#simFormError")).toContainText("กรุณาเลือกวิชา");
+    await expect(rows(page)).toHaveCount(0);
+
+    await addCourse(page, "E2E-STAT", "3", 1);
+    await expect(rows(page).first()).toContainText("4 หน่วยกิต");
+    await db.collection("courseCatalog").doc("E2E-STAT").update({ credits: 6 });
+    await page.reload();
+    await expect(rows(page).first()).toContainText("6 หน่วยกิต");
   });
 
   test("3. threshold, what-if grades, expected grades are never saved", async ({ page }) => {
     await openSim(page);
     await expect(page.locator("#simThreshold")).toHaveText("2.50");
-    await addCourse(page, "C-course", 3, "2", 1);
-    await addCourse(page, "Open1", 3, "", 2);
-    await addCourse(page, "Open2", 3, "", 3);
+    await addCourse(page, "E2E-MATH", "2", 1);
+    await addCourse(page, "E2E-STAT", "", 2);
+    await addCourse(page, "E2E-ART", "", 3);
 
     await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "can-escape");
     await expect(page.locator("#simVerdict")).toContainText("2.75");
@@ -168,8 +283,8 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
 
   test("4a. cannot-escape: F plus one open course, threshold 2.5", async ({ page }) => {
     await openSim(page);
-    await addCourse(page, "Failed", 3, "0", 1);
-    await addCourse(page, "Open", 3, "", 2);
+    await addCourse(page, "E2E-MATH", "0", 1);
+    await addCourse(page, "E2E-STAT", "", 2);
     await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "cannot-escape");
     await expect(page.locator("#simVerdict")).toContainText("5.00");
   });
@@ -178,9 +293,9 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
     await setGradeRule(2.0);
     await openSim(page);
     await expect(page.locator("#simThreshold")).toHaveText("2.00");
-    await addCourse(page, "Top1", 3, "4", 1);
-    await addCourse(page, "Top2", 3, "4", 2);
-    await addCourse(page, "Open", 3, "", 3);
+    await addCourse(page, "E2E-MATH", "4", 1);
+    await addCourse(page, "E2E-ART", "4", 2);
+    await addCourse(page, "E2E-STAT", "", 3);
     await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "safe-regardless");
   });
 
@@ -189,50 +304,53 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
     try {
       await openSim(page);
       await expect(page.locator("#simThreshold")).toHaveText("ยังไม่ได้ตั้งเกณฑ์");
-      await addCourse(page, "Any", 3, "3", 1);
+      await addCourse(page, "E2E-MATH", "3", 1);
       await expect(page.locator("#simVerdict")).toHaveAttribute("data-verdict", "no-threshold");
       await expect(page.locator("#simThreshold")).toHaveText("ยังไม่ได้ตั้งเกณฑ์");
-      // the only inputs in the card are the course form fields (name, credits) and selects
-      await expect(page.locator("#simCard input")).toHaveCount(2);
+      // the only input in the card is the course search box (credits are read-only text)
+      await expect(page.locator("#simCard input")).toHaveCount(1);
       await expect(page.locator("#simCard input[id*=hreshold], #simCard [name*=hreshold]")).toHaveCount(0);
     } finally {
       await setGradeRule(BASE_RULE);
     }
   });
 
-  test("6. form validation blocks bad input and saves nothing", async ({ page }) => {
+  test("6. duplicate, inactive and made-up values cannot be saved, even by calling the Backend directly", async ({ page }) => {
     await openSim(page);
-    const err = page.locator("#simFormError");
+    await addCourse(page, "E2E-MATH", "3", 1);
 
-    await page.fill("#simName", "");
-    await page.fill("#simCredits", "3");
-    await page.click("#simSave");
-    await expect(err).toBeVisible();
-    await expect(err).toContainText("ต้องระบุชื่อวิชา");
-
-    await page.fill("#simName", "Bad");
-    await page.fill("#simCredits", "0");
-    await page.click("#simSave");
-    await expect(err).toContainText("หน่วยกิตต้องเป็นตัวเลขมากกว่า 0");
-
-    await page.fill("#simCredits", "13");
-    await page.click("#simSave");
-    await expect(err).toContainText("ไม่เกิน 12");
-
-    await expect(rows(page)).toHaveCount(0);
+    // the same course cannot be picked twice (the UI hides it; the Backend refuses it too)
+    const r = await page.evaluate(async () => {
+      const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js");
+      const { getApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const fns = getFunctions(getApp()); // same instance the page uses, already pointed at the emulator
+      const out = {};
+      for (const [k, data] of Object.entries({
+        dup: { catalogCourseId: "E2E-MATH", grade: 2 },
+        inactive: { catalogCourseId: "E2E-OLD", grade: 2 },
+        missing: { catalogCourseId: "E2E-NOPE", grade: 2 },
+      })) {
+        try { await httpsCallable(fns, "saveMyCourse")(data); out[k] = "ok"; } catch (e) { out[k] = e.code; }
+      }
+      return out;
+    });
+    expect(r).toEqual({ dup: "functions/failed-precondition", inactive: "functions/failed-precondition", missing: "functions/not-found" });
     const snap = await db.collection("selfReportedCourses").where("learnerId", "==", STUDENT1).get();
-    expect(snap.size).toBe(0);
+    expect(snap.size).toBe(1);
   });
 
   test("7. student2 does not see student1's courses", async ({ page, browser }) => {
     await openSim(page, "student1");
-    await addCourse(page, "Private-S1", 3, "3", 1);
+    await addCourse(page, "E2E-MATH", "3", 1);
 
     const ctx = await browser.newContext();
     const p2 = await ctx.newPage();
     await openSim(p2, "student2");
     await expect(rows(p2)).toHaveCount(0);
-    await expect(p2.locator("#simCourseList")).not.toContainText("Private-S1");
+    await expect(p2.locator("#simCourseList")).not.toContainText("E2E-MATH");
+    // the course student1 picked is still free for student2
+    await p2.fill("#simCourseSearch", "E2E-MATH");
+    await expect(courseOptions(p2)).toHaveCount(1);
     await expect(p2.locator("#simVerdict")).toHaveAttribute("data-verdict", "no-courses");
     await ctx.close();
   });
@@ -241,13 +359,14 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.route("**/listMyCourses", (r) => r.abort());
+    await page.route("**/listCourseCatalog", (r) => r.abort());
     await page.route("**/getLearnerSituation", (r) => r.abort());
     await login(page, "student1", "/dashboard/");
+    await selectSimTab(page);
     await expect(page.locator("#simUnavailable")).toBeVisible({ timeout: 20000 });
     await expect(page.locator("#simUnavailable")).toContainText("เชื่อมต่อระบบไม่ได้");
     await expect(page.locator("#simBody")).toBeHidden();
     await expect(page.locator("#who")).toBeVisible();
-    await expect(page.locator("#chatApp")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -256,15 +375,15 @@ test.describe("6. Runway Simulator card on /dashboard/ (emulator)", () => {
       (await db.collection("auditEvents").where("type", "==", "course_save").get()).size;
     const before = await auditCount();
     await openSim(page);
-    await addCourse(page, "Audit1", 2, "3", 1);
+    await addCourse(page, "E2E-ART", "3", 1);
 
     const snap = await db.collection("selfReportedCourses").where("learnerId", "==", STUDENT1).get();
     expect(snap.size).toBe(1);
     const d = snap.docs[0].data();
     expect(d.source).toBe("self-reported");
     expect(d.learnerId).toBe(STUDENT1);
-    expect(d.name).toBe("Audit1");
-    expect(d.credits).toBe(2);
+    expect(d.catalogCourseId).toBe("E2E-ART");
+    expect("name" in d || "credits" in d).toBe(false); // name and credits live only in the catalog
     expect(d.grade).toBe(3);
     expect(await auditCount()).toBe(before + 1);
   });
