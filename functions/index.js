@@ -1,6 +1,8 @@
 // Backend Service entry point. Each callable only wraps a handler from lib/ so
 // handlers can be tested against the Firestore emulator without HTTP.
 const { onCall } = require("firebase-functions/v2/https");
+const { setGlobalOptions } = require("firebase-functions/v2");
+const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const accounts = require("./lib/accounts");
@@ -15,6 +17,14 @@ const sync = require("./lib/sync");
 const register = require("./lib/register");
 const courses = require("./lib/courses");
 const catalog = require("./lib/catalog");
+const aiGateway = require("./lib/ai-gateway");
+
+// Cost control: at most 5 instances per function.
+setGlobalOptions({ maxInstances: 5 });
+
+// Secret Manager: set with `firebase functions:secrets:set OPENROUTER_API_KEY`; locally the
+// emulator reads functions/.secret.local. Bound only to the AI callables below.
+const OPENROUTER_API_KEY = defineSecret("OPENROUTER_API_KEY");
 
 initializeApp();
 const db = getFirestore();
@@ -50,6 +60,14 @@ exports.deleteMyCourse = wrap(courses.deleteMyCourse);
 exports.listCourseCatalog = wrap(catalog.listCourseCatalog);
 exports.saveCatalogCourse = wrap(catalog.saveCatalogCourse);
 exports.setCatalogCourseStatus = wrap(catalog.setCatalogCourseStatus);
+
+// AI Gateway: the only code that calls the AI service. .value() is read per call.
+const aiDeps = { fetch: (...args) => fetch(...args), apiKey: () => OPENROUTER_API_KEY.value() };
+const wrapAi = (handler) =>
+  onCall({ secrets: [OPENROUTER_API_KEY], timeoutSeconds: 60 }, (request) => handler(db, request.auth, request.data, aiDeps));
+exports.askRunwayCoach = wrapAi(aiGateway.askRunwayCoach);
+exports.analyzeNegative = wrapAi(aiGateway.analyzeNegative);
+exports.summarizeMessage = wrapAi(aiGateway.summarizeMessage);
 
 exports.registerSelf = wrap(register.registerSelf);
 exports.getMyProfile = wrap(register.getMyProfile);

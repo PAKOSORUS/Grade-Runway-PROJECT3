@@ -1,13 +1,9 @@
-// AI helper (prototype): asks an OpenRouter model about a chat message.
-// The only inputs are message text (and, for a resubmission, the rejected original's
-// text and reason) — never pass sender names or ids.
-// The key comes from ./openrouter-config.js (git-ignored, not deployed); it is
-// visible to anyone who can open this page, so this is for local prototyping only.
-
-const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
-export const AI_TIMEOUT_MS = 15000;
-export const SUMMARY_TIMEOUT_MS = 25000;
-export const COACH_TIMEOUT_MS = 30000;
+// AI helpers shared by the pages and the Backend. PURE: no DOM, no network, no imports, so
+// functions/lib/shared.js can load it in Node (functions/test/ai.test.js does too).
+// Nothing here calls the AI service: that happens only in functions/lib/ai-gateway.js,
+// where the key lives (Secret Manager). The only inputs ever sent to the model are message
+// text (and, for a resubmission, the rejected original and its reason) or the course data
+// from buildCoachInput — never sender names, ids or emails.
 
 const NEGATIVE_PROMPT =
   'คุณจัดประเภทข้อความแนะนำแนวทางการเรียนของนักศึกษา ตอบเป็น JSON เท่านั้นในรูปแบบ {"negative": true} ' +
@@ -97,7 +93,6 @@ const promptFor = (thai, english, lang) => (lang === "en" ? english : thai);
 const MAX_FIELD = 300;
 const MAX_CAUTIONS = 5;
 
-export class AiError extends Error {}
 
 function stripFence(text) {
   const body = text.trim();
@@ -224,101 +219,6 @@ export function parseCoachPlan(text, allowedCourses = null) {
   };
 }
 
-// One chat completion. Throws AiError (Thai message) for missing config, timeout and
-// request failure; resolves to { text, model }.
-async function askModel(messages, timeoutMs) {
-  let cfg;
-  try {
-    cfg = await import("./openrouter-config.js");
-  } catch {
-    throw new AiError(
-      "ไม่พบ web/shared/openrouter-config.js — คัดลอกจาก openrouter-config.example.js แล้วใส่คีย์"
-    );
-  }
-  if (!cfg.OPENROUTER_API_KEY || !cfg.OPENROUTER_MODEL) {
-    throw new AiError("openrouter-config.js ยังไม่ได้ใส่คีย์หรือโมเดล");
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${cfg.OPENROUTER_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ model: cfg.OPENROUTER_MODEL, temperature: 0, messages }),
-    });
-    if (!res.ok) throw new AiError(`เรียก AI ไม่สำเร็จ (HTTP ${res.status})`);
-    const json = await res.json();
-    return { text: json?.choices?.[0]?.message?.content, model: cfg.OPENROUTER_MODEL };
-  } catch (err) {
-    if (err instanceof AiError) throw err;
-    if (err?.name === "AbortError") {
-      throw new AiError(`AI ตอบช้าเกิน ${Math.round(timeoutMs / 1000)} วินาที — โปรดลองใหม่หรืออ่านเอง`);
-    }
-    throw new AiError("เรียก AI ไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วลองใหม่");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// Resolves to true / false / null (null = the AI could not decide).
-export async function analyzeNegative(content, { timeoutMs = AI_TIMEOUT_MS, lang = "th" } = {}) {
-  if (typeof content !== "string" || !content.trim()) {
-    throw new AiError("ไม่มีเนื้อหาข้อความให้วิเคราะห์");
-  }
-  const { text } = await askModel(
-    [
-      { role: "system", content: promptFor(NEGATIVE_PROMPT, NEGATIVE_PROMPT_EN, lang) },
-      { role: "user", content },
-    ],
-    timeoutMs
-  );
-  return parseNegative(text);
-}
-
-// Resolves to { summary, input, output, model }: summary is null when the reply was not
-// in the expected shape; input is exactly what was sent, output the raw reply.
-export async function summarizeMessage(content, previous, { timeoutMs = SUMMARY_TIMEOUT_MS, lang = "th" } = {}) {
-  if (typeof content !== "string" || !content.trim()) {
-    throw new AiError("ไม่มีเนื้อหาข้อความให้สรุป");
-  }
-  const input = buildSummaryInput(content, previous);
-  const { text, model } = await askModel(
-    [
-      { role: "system", content: promptFor(SUMMARY_PROMPT, SUMMARY_PROMPT_EN, lang) },
-      { role: "user", content: JSON.stringify(input) },
-    ],
-    timeoutMs
-  );
-  return {
-    summary: parseSummary(text, "previous" in input),
-    input,
-    output: typeof text === "string" ? text : "",
-    model,
-  };
-}
-
-// Runway Coach: resolves to { plan, input, output, model }. plan is null when the reply was
-// not usable (wrong shape, or it named no course from the input). `input` is exactly what was
-// sent (always the object that buildCoachInput made), `output` the raw reply. Nothing is
-// stored by this function.
-export async function generateStudyPlan(input, { timeoutMs = COACH_TIMEOUT_MS, lang = "th" } = {}) {
-  if (!canAskCoach(input)) throw new AiError("ยังไม่มีข้อมูลพอให้โค้ชวางแผน");
-  const { text, model } = await askModel(
-    [
-      { role: "system", content: promptFor(COACH_PROMPT, COACH_PROMPT_EN, lang) },
-      { role: "user", content: JSON.stringify(input) },
-    ],
-    timeoutMs
-  );
-  return {
-    plan: parseCoachPlan(text, input.courses.filter((c) => c.grade === null).map((c) => c.name)),
-    input,
-    output: typeof text === "string" ? text : "",
-    model,
-  };
-}
+// Prompts and the language switch live here so the Backend (functions/lib/ai-gateway.js,
+// which loads this file) and the pages use one definition.
+export { NEGATIVE_PROMPT, NEGATIVE_PROMPT_EN, SUMMARY_PROMPT, SUMMARY_PROMPT_EN, COACH_PROMPT, COACH_PROMPT_EN, promptFor };

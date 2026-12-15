@@ -17,7 +17,8 @@
   "functions": [
     {
       "source": "functions",
-      "codebase": "default"
+      "codebase": "default",
+      "predeploy": ["node scripts/copy-shared.js"]
     }
   ],
   "emulators": {

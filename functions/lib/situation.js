@@ -138,4 +138,4 @@ async function getLearnerHistory(db, auth, data) {
   });
 }
 
-module.exports = { getLearnerSituation, getLearnerHistory };
+module.exports = { getLearnerSituation, getLearnerHistory, readGradeThreshold };
