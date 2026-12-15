@@ -7,9 +7,16 @@
 // textContent. Nothing is kept in localStorage/sessionStorage and the page never
 // touches Firestore. The grades picked for courses that have none ("expected")
 // stay in this page's memory only.
+//
+// Runway Coach (below the result): on a button press, the typed courses and the
+// simulate() figures go to an external AI service (shared/ai.js) which writes a
+// study plan. buildCoachInput is the only thing that decides what is sent and the
+// page shows that exact object first. The plan is kept in this page's memory only
+// (never saved) and is hidden as soon as the courses or expected grades change.
 import { GRADE_SCALE, simulate, letterOf } from "./simulator.js";
-import { t, onLangChange } from "../shared/i18n.js";
+import { t, onLangChange, getLang } from "../shared/i18n.js";
 import { translateBackend } from "../shared/backend-text.js";
+import { buildCoachInput, canAskCoach, generateStudyPlan } from "../shared/ai.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_CREDITS = 12;
@@ -20,6 +27,13 @@ let courses = [];
 let threshold = null;
 let editingId = null;
 const expected = new Map(); // courseId -> points chosen in the simulator (never saved)
+
+// Runway Coach state (memory only)
+let coachInput = null; // what would be sent now
+let coachPlan = null;
+let coachPlanKey = "";
+let coachAsking = false;
+let coachStatus = null; // { key, kind } translated on every render
 
 function el(tag, text, className) {
   const e = document.createElement(tag);
@@ -100,6 +114,76 @@ function renderResult() {
   v.textContent = text;
   v.className = `banner ${kind}`;
   v.dataset.verdict = r.verdict;
+
+  coachInput = buildCoachInput({ courses: rows, result: r });
+  if (coachPlan && coachPlanKey !== JSON.stringify(coachInput)) {
+    coachPlan = null;
+    coachStatus = { key: "coach.stale", kind: "" };
+  }
+  renderCoach();
+}
+
+function renderCoach() {
+  const ok = canAskCoach(coachInput);
+  $("coachSentJson").textContent = JSON.stringify(coachInput, null, 2);
+  const ask = $("coachAsk");
+  ask.textContent = t(coachPlan ? "coach.askAgain" : "coach.ask");
+  ask.disabled = !ok || coachAsking;
+
+  const hint = $("coachHint");
+  const hintKey = ok ? null : coachInput && coachInput.threshold === null ? "coach.needThreshold" : "coach.needCourse";
+  hint.hidden = hintKey === null;
+  hint.textContent = hintKey ? t(hintKey) : "";
+
+  const status = $("coachStatus");
+  const shown = coachAsking ? { key: "coach.asking", kind: "" } : coachStatus;
+  status.textContent = shown ? t(shown.key) : "";
+  status.className = `status${shown && shown.kind ? ` ${shown.kind}` : ""}`;
+
+  const box = $("coachPlan");
+  box.hidden = !coachPlan;
+  if (!coachPlan) return;
+  $("coachSummary").textContent = coachPlan.summary;
+  const prio = $("coachPriorities");
+  prio.replaceChildren(
+    ...coachPlan.priorities.map((p) => {
+      const li = el("li");
+      li.append(el("strong", p.course), document.createTextNode(` ${p.advice}`));
+      return li;
+    })
+  );
+  $("coachHabits").replaceChildren(...coachPlan.weeklyHabits.map((h) => el("li", h)));
+  const note = $("coachNote");
+  note.hidden = !coachPlan.note;
+  note.textContent = coachPlan.note;
+}
+
+async function askCoach() {
+  if (coachAsking || !canAskCoach(coachInput)) return;
+  const input = coachInput;
+  const key = JSON.stringify(input);
+  coachAsking = true;
+  coachPlan = null;
+  coachStatus = null;
+  renderCoach();
+  try {
+    const r = await generateStudyPlan(input, { lang: getLang() });
+    if (JSON.stringify(coachInput) !== key) {
+      // the courses changed while the AI was writing: that plan no longer fits
+      coachStatus = { key: "coach.stale", kind: "" };
+    } else if (!r.plan) {
+      coachStatus = { key: "coach.unusable", kind: "error" };
+    } else {
+      coachPlan = r.plan;
+      coachPlanKey = key;
+    }
+  } catch (err) {
+    console.error(err);
+    coachStatus = { key: "coach.failed", kind: "error" };
+  } finally {
+    coachAsking = false;
+    renderCoach();
+  }
 }
 
 function renderList() {
@@ -254,6 +338,7 @@ export async function loadSimulator(callables, roles) {
     onLangChange(relabel);
     $("simForm").addEventListener("submit", saveCourse);
     $("simCancel").addEventListener("click", resetForm);
+    $("coachAsk").addEventListener("click", askCoach);
   }
   resetForm();
   await reload();

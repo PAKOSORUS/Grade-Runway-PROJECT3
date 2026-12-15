@@ -25,6 +25,7 @@ import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
 import { t, getLang, onLangChange } from "../shared/i18n.js";
 import { translateBackend } from "../shared/backend-text.js";
+import { csvToPayload, SAMPLE_CSV } from "./csv-import.js";
 
 // Text that follows the language switch: data-i18n makes i18n-dom.js update it in place.
 function ti(e, key, params) {
@@ -206,6 +207,46 @@ async function loadRuns() {
   }
 }
 
+// A CSV file is converted in the browser into the neutral JSON format and put in
+// the text box, so Admin sees exactly what will be sent before pressing import.
+// Problems in single cells are listed but do not block: the Backend then fails
+// the round and notifies Admins (FR-19), the same as a bad JSON file.
+function showCsvWarnings(r) {
+  const list = $("importWarnings");
+  list.replaceChildren();
+  list.hidden = r.warningCount === 0;
+  if (!r.warningCount) return;
+  ti(list.appendChild(document.createElement("li")), "adm.csvWarn", { count: r.warningCount });
+  for (const w of r.warnings) {
+    const li = document.createElement("li");
+    li.textContent = t("csv.line", { line: w.line, text: t(w.key, w.params) });
+    list.appendChild(li);
+  }
+  if (r.warningCount > r.warnings.length) {
+    ti(list.appendChild(document.createElement("li")), "adm.csvWarnMore", { n: r.warningCount - r.warnings.length });
+  }
+}
+
+async function loadImportFile(file) {
+  $("importWarnings").hidden = true;
+  const text = await file.text();
+  const isCsv = /\.csv$/i.test(file.name) || file.type === "text/csv";
+  if (!isCsv) {
+    $("importText").value = text;
+    setStatus("importStatus", "", "");
+    return;
+  }
+  const r = csvToPayload(text, { source: `csv:${file.name}` });
+  if (!r.ok) {
+    $("importText").value = "";
+    setStatus("importStatus", t(r.error.key, r.error.params), "error");
+    return;
+  }
+  $("importText").value = JSON.stringify(r.payload, null, 2);
+  setStatus("importStatus", t("adm.csvRead", { rows: r.rowCount, ...r.counts }), r.warningCount ? "error" : "ok");
+  showCsvWarnings(r);
+}
+
 async function runImport() {
   const text = $("importText").value.trim();
   if (!text) throw new Error(t("adm.needJson"));
@@ -385,11 +426,13 @@ async function main() {
 
   $("importFile").addEventListener("change", async () => {
     const f = $("importFile").files[0];
-    if (f) $("importText").value = await f.text();
+    if (f) await loadImportFile(f);
   });
+  $("sampleCsv").href = URL.createObjectURL(new Blob(["\uFEFF" + SAMPLE_CSV], { type: "text/csv;charset=utf-8" }));
   $("importForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     setStatus("importStatus", t("adm.importing"), "");
+    $("importWarnings").hidden = true;
     try {
       setStatus("importStatus", await runImport(), "ok");
     } catch (err) {

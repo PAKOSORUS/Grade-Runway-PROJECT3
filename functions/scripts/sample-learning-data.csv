@@ -1,0 +1,5 @@
+email,course,period,grade,attendance_rate,assignments_required,assignments_submitted
+student1@example.test,MATH101,2568-1,B+,,,
+student1@example.test,MATH101,2568-2,C+,,,
+student1@example.test,MATH101,2568-3,C,62,10,9
+student2@example.test,MATH101,2568-3,3.4,95%,10,10
