@@ -163,9 +163,6 @@ test("parseCoachPlan returns null for any other shape", async () => {
   for (const b of bad) assert.equal(parseCoachPlan(b, ["Databases", "Statistics"]), null, String(b));
 });
 
-test("generateStudyPlan refuses input with nothing to plan before any request is made", async () => {
-  const { generateStudyPlan, buildCoachInput, AiError } = await load();
-  const done = buildCoachInput({ courses: [{ name: "A", credits: 3, grade: 3 }], result: { threshold: 2, verdict: "safe" } });
-  await assert.rejects(() => generateStudyPlan(done), AiError);
-  await assert.rejects(() => generateStudyPlan(null), AiError);
+test("ai.js is pure: no network call, no config import", () => {
+  assert.equal(/fetch\(|openrouter\.ai|openrouter-config|import\s/i.test(src), false);
 });

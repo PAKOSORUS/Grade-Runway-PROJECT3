@@ -190,15 +190,12 @@ export const BACKEND_TEXT = [
   ["ต้องระบุชื่อกฎ", "A rule name is required"],
   ["รหัสกฎไม่ถูกต้อง", "Invalid rule id"],
   ["ไม่พบกฎ threshold", "Threshold rule not found"],
-  // shared/ai.js
-  [
-    "ไม่พบ web/shared/openrouter-config.js — คัดลอกจาก openrouter-config.example.js แล้วใส่คีย์",
-    "web/shared/openrouter-config.js not found — copy it from openrouter-config.example.js and add the key",
-  ],
-  ["openrouter-config.js ยังไม่ได้ใส่คีย์หรือโมเดล", "openrouter-config.js has no key or model yet"],
-  ["เรียก AI ไม่สำเร็จ (HTTP {status})", "The AI call failed (HTTP {status})"],
-  ["AI ตอบช้าเกิน {n} วินาที — โปรดลองใหม่หรืออ่านเอง", "The AI took longer than {n} seconds — try again or read it yourself"],
-  ["เรียก AI ไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วลองใหม่", "The AI call failed — check the connection and try again"],
+  // lib/ai-gateway.js
+  ["บริการ AI ยังไม่ได้ตั้งค่า", "The AI service is not set up yet"],
+  ["เรียก AI ไม่สำเร็จ ลองใหม่อีกครั้ง", "The AI call failed. Please try again."],
+  ["ขอแผนครบ 10 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้", "You have used all 10 plan requests for today. Please try again tomorrow."],
+  ["ข้อมูลรายวิชาเปลี่ยนไปแล้ว โปรดตรวจดูแล้วขอแผนใหม่", "Your courses changed. Please check them and ask for a new plan."],
+  ["เกรดที่ตั้งเป้าไม่ถูกต้อง", "Invalid target grades"],
   ["ไม่มีเนื้อหาข้อความให้วิเคราะห์", "There is no message content to analyze"],
   ["ไม่มีเนื้อหาข้อความให้สรุป", "There is no message content to summarize"],
   ["ยังไม่มีข้อมูลพอให้โค้ชวางแผน", "There is not enough data for the coach to plan yet"],

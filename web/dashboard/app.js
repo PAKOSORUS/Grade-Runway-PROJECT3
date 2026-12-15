@@ -420,7 +420,7 @@ async function main() {
     connectFunctionsEmulator(functions, "127.0.0.1", 5001);
     $("mode").hidden = false;
   }
-  for (const name of ["getLearnerSituation", "getLearnerHistory", "listMyLearners", "getMyProfile", "sendMessage", "listMyMessages", "listApprovedMessages", "resubmitMessage", "listMyCourses", "saveMyCourse", "deleteMyCourse", "listCourseCatalog"]) {
+  for (const name of ["getLearnerSituation", "getLearnerHistory", "listMyLearners", "getMyProfile", "sendMessage", "listMyMessages", "listApprovedMessages", "resubmitMessage", "listMyCourses", "saveMyCourse", "deleteMyCourse", "listCourseCatalog", "askRunwayCoach"]) {
     call[name] = httpsCallable(functions, name);
   }
   $("sendForm").addEventListener("submit", sendAdvice);

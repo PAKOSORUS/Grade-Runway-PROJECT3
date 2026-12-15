@@ -23,7 +23,6 @@ import {
 
 import { goToLogin } from "../shared/nav.js";
 import { enterPage } from "../shared/guard.js";
-import { analyzeNegative, summarizeMessage, AiError } from "../shared/ai.js";
 import { t, getLang, onLangChange } from "../shared/i18n.js";
 import { translateBackend } from "../shared/backend-text.js";
 
@@ -159,7 +158,7 @@ function decisionForm(item, lock, errorBox) {
     aiNote.replaceChildren();
     try {
       // item.content only — never the sender name.
-      const result = await analyzeNegative(item.content ?? "", { lang: getLang() });
+      const result = (await call.analyzeNegative({ content: item.content ?? "", lang: getLang() })).data.negative;
       if (result === null) {
         aiNote.className = "ai-note ai-error";
         aiNote.textContent = t("rq.aiCantClassify");
@@ -170,8 +169,8 @@ function decisionForm(item, lock, errorBox) {
       }
     } catch (err) {
       aiNote.className = "ai-note ai-error";
-      aiNote.textContent = err instanceof AiError ? translateBackend(err.message) : t("rq.aiFailedChoose");
-      if (!(err instanceof AiError)) console.error(err);
+      aiNote.textContent = errorText(err);
+      console.error(err);
     } finally {
       aiButton.disabled = false;
       tr(aiButton, "rq.aiAnalyze");
@@ -217,7 +216,7 @@ function decisionForm(item, lock, errorBox) {
     sumOut.replaceChildren();
     try {
       // item.content and item.previous (content + reason) only — never the sender name.
-      const result = await summarizeMessage(item.content ?? "", item.previous, { lang: getLang() });
+      const result = (await call.summarizeMessage({ content: item.content ?? "", previous: item.previous, lang: getLang() })).data;
       if (result.summary) showSummary(result.summary, t("rq.summaryHeading"));
       else {
         sumOut.className = "ai-summary ai-error";
@@ -244,8 +243,8 @@ function decisionForm(item, lock, errorBox) {
       );
     } catch (err) {
       sumOut.className = "ai-summary ai-error";
-      sumOut.textContent = err instanceof AiError ? translateBackend(err.message) : t("rq.aiFailedRead");
-      if (!(err instanceof AiError)) console.error(err);
+      sumOut.textContent = errorText(err);
+      console.error(err);
     } finally {
       sumButton.disabled = false;
       tr(sumButton, "rq.aiSummarize");
@@ -403,7 +402,7 @@ async function main() {
     connectFunctionsEmulator(functions, "127.0.0.1", 5001);
     document.getElementById("mode").hidden = false;
   }
-  for (const name of ["listReviewQueue", "lockMessage", "decideMessage", "releaseLock", "saveAiSummary", "getMyProfile"]) {
+  for (const name of ["listReviewQueue", "lockMessage", "decideMessage", "releaseLock", "saveAiSummary", "analyzeNegative", "summarizeMessage", "getMyProfile"]) {
     call[name] = httpsCallable(functions, name);
   }
 

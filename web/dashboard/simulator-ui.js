@@ -16,7 +16,7 @@
 import { GRADE_SCALE, simulate, letterOf } from "./simulator.js";
 import { t, onLangChange, getLang } from "../shared/i18n.js";
 import { translateBackend } from "../shared/backend-text.js";
-import { buildCoachInput, canAskCoach, generateStudyPlan } from "../shared/ai.js";
+import { buildCoachInput, canAskCoach } from "../shared/ai.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_CREDITS = 12;
@@ -168,7 +168,12 @@ async function askCoach() {
   coachStatus = null;
   renderCoach();
   try {
-    const r = await generateStudyPlan(input, { lang: getLang() });
+    // The Backend builds what the AI sees from the saved courses; the page sends only the
+    // target grades of courses with no grade (the values shown in the "data sent" box).
+    const targets = {};
+    for (const c of courses) if (c.grade === null && expected.has(c.courseId)) targets[c.courseId] = expected.get(c.courseId);
+    const res = await call.askRunwayCoach({ expected: targets, lang: getLang() });
+    const r = { plan: res.data?.plan ?? null };
     if (JSON.stringify(coachInput) !== key) {
       // the courses changed while the AI was writing: that plan no longer fits
       coachStatus = { key: "coach.stale", kind: "" };
@@ -180,7 +185,11 @@ async function askCoach() {
     }
   } catch (err) {
     console.error(err);
-    coachStatus = { key: "coach.failed", kind: "error" };
+    const code = err?.code;
+    coachStatus =
+      code === "functions/resource-exhausted" ? { key: "coach.rateLimited", kind: "error" }
+      : code === "functions/failed-precondition" && err?.details?.reason === "plan-stale" ? { key: "coach.stale", kind: "" }
+      : { key: "coach.failed", kind: "error" };
   } finally {
     coachAsking = false;
     renderCoach();
