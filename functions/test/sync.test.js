@@ -112,6 +112,94 @@ test("records of unknown or non-student learners are skipped and reported, not a
   assert.equal((await sync.listSyncRuns(db, ADMIN, {}))[0].skippedLearnerCount, 2);
 });
 
+// Rows from a CSV file name the learner by email (web/admin/csv-import.js).
+async function withEmails() {
+  await db.doc("users/stu-1").update({ email: "Student1@Example.test" });
+  await db.doc("users/stu-2").update({ email: "student2@example.test" });
+  await db.doc("users/adv-1").update({ email: "advisor@example.test" });
+}
+
+test("rows may name the learner by email: matched case-insensitively to a student and stored by uid", async () => {
+  await withEmails();
+  const r = await sync.importLearningData(db, ADMIN, {
+    source: "csv:test.csv",
+    assess: false,
+    grades: [
+      { email: " student1@example.TEST ", course: "M1", period: "2568-1", grade: 3 },
+      { learnerId: "stu-2", course: "M1", period: "2568-1", grade: 2 },
+    ],
+    attendance: [{ email: "student2@example.test", course: "M1", period: "2568-1", rate: 80 }],
+    assignments: [],
+  });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.counts, { grades: 2, attendance: 1, assignments: 0 });
+  const grades = (await db.collection("gradeRecords").get()).docs.map((d) => d.data());
+  assert.deepEqual(grades.map((g) => g.learnerId).sort(), ["stu-1", "stu-2"]);
+  assert.equal(grades.some((g) => "email" in g), false);
+  const att = (await db.collection("attendanceRecords").get()).docs[0].data();
+  assert.equal(att.learnerId, "stu-2");
+});
+
+test("an email that matches no student, a non-student, or two students is skipped and reported", async () => {
+  await withEmails();
+  await db.collection("users").doc("stu-3").set({ name: "S3", status: "active", roles: ["student"], email: "twin@example.test" });
+  await db.collection("users").doc("stu-4").set({ name: "S4", status: "active", roles: ["student"], email: "TWIN@example.test" });
+  const p = good();
+  p.grades.push(
+    { email: "nobody@example.test", course: "M1", period: "2568-1", grade: 2 },
+    { email: "advisor@example.test", course: "M1", period: "2568-1", grade: 2 },
+    { email: "twin@example.test", course: "M1", period: "2568-1", grade: 2 },
+  );
+  const r = await sync.importLearningData(db, ADMIN, p);
+  assert.equal(r.ok, true);
+  assert.equal(r.counts.grades, 3);
+  assert.deepEqual(r.skippedLearners.sort(), ["advisor@example.test", "nobody@example.test", "twin@example.test"]);
+  assert.equal(r.skippedLearnerCount, 3);
+});
+
+test("a row with both or neither of learnerId/email, or a bad email, fails the round", async () => {
+  for (const bad of [
+    { learnerId: "stu-1", email: "student1@example.test" },
+    {},
+    { email: "not-an-email" },
+  ]) {
+    const p = good();
+    p.grades.push({ ...bad, course: "M9", period: "2568-1", grade: 2 });
+    const r = await sync.importLearningData(db, ADMIN, p);
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, "malformed");
+  }
+  assert.equal(await size("gradeRecords"), 0);
+});
+
+test("the same learner by uid and by email for one course and period is a duplicate", async () => {
+  await withEmails();
+  const p = good();
+  p.grades.push({ email: "student1@example.test", course: "M1", period: "2568-1", grade: 1 });
+  const r = await sync.importLearningData(db, ADMIN, p);
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "malformed");
+  assert.match(r.errors[0], /^grades\[3\]: /);
+  assert.equal(await size("gradeRecords"), 0);
+});
+
+test("when no row matches a known student the round fails and the stored data is kept", async () => {
+  await sync.importLearningData(db, ADMIN, good());
+  assert.equal(await size("gradeRecords"), 3);
+  const r = await sync.importLearningData(db, ADMIN, {
+    assess: false,
+    grades: [{ email: "wrong@domain.test", course: "M1", period: "2568-1", grade: 3 }],
+    attendance: [{ learnerId: "ghost", course: "M1", period: "2568-1", rate: 90 }],
+    assignments: [],
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "incomplete");
+  assert.equal(r.outcome, "failedWithPrevious");
+  assert.equal(await size("gradeRecords"), 3);
+  assert.equal((await state()).status, "stale");
+  assert.equal((await adminNotices()).length, 2);
+});
+
 test("a good round assesses learners afterwards unless told not to", async () => {
   await db.collection("riskThresholdRules").doc("r1").set({ variable: "attendance", name: "เข้าเรียนต่ำ", threshold: 80 });
   const off = await sync.importLearningData(db, ADMIN, good());

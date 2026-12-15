@@ -85,6 +85,14 @@
     .sim-badge { margin: 4px 0 8px; }
     .sim-actions { display: flex; gap: 8px; margin-top: 8px; }
     .sim-actions button { padding: 4px 12px; }
+    .coach { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+    .coach h3 { margin: 0 0 8px; font-size: 1.125rem; }
+    .coach h4 { margin: 16px 0 4px; font-size: 1rem; }
+    .coach ol, .coach ul { margin: 4px 0; padding-left: 24px; }
+    .coach li { margin: 4px 0; overflow-wrap: anywhere; }
+    .coach details summary { cursor: pointer; font-size: 0.875rem; }
+    .coach details summary:focus-visible { outline: 3px solid var(--status-info); outline-offset: 2px; }
+    .coach pre { margin: 8px 0 0; padding: 12px; border: 1px solid var(--color-border); border-radius: 8px; background: #F6F6F8; font-size: 0.8125rem; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
     .sim-form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
     .sim-form-grid label.field { max-width: none; }
     #simCancel { background: var(--color-bg-surface); color: var(--color-brand); border: 1px solid var(--color-brand); }
@@ -135,7 +143,7 @@
       <p class="note" data-i18n="sim.intro">Enter courses and the grades you expect, then see your average and the grade you need in the remaining courses to stay out of the risk zone. Entered by the student; not confirmed with the university.</p>
       <div id="simUnavailable" class="banner danger" role="alert" hidden></div>
       <div id="simBody">
-        <p class="note" id="simPrivacy" data-i18n="sim.privacy">The system stores the course names, credits and grades you enter. Only you can see them (advisors, reviewers and administrators cannot). They are used only by this simulator, never in the official risk assessment, and you can edit or delete them at any time.</p>
+        <p class="note" id="simPrivacy" data-i18n="sim.privacy">The system stores the course names, credits and grades you enter. Only you can see them (advisors, reviewers and administrators cannot). They are used only by this simulator, never in the official risk assessment, and you can edit or delete them at any time. The exception is when you press "Ask AI for a plan" in Runway Coach: then they are sent to an external AI service to write the plan, as described in that section.</p>
         <form id="simForm" novalidate>
           <div class="sim-form-grid">
             <label class="field"><span data-i18n="sim.name">Course name</span> <input id="simName" type="text" maxlength="100" autocomplete="off"></label>
@@ -154,6 +162,27 @@
           </div>
           <p class="note" style="margin:8px 0 0"><span data-i18n="sim.weighted">Credit-weighted GPA (extra figure, not used to decide risk):</span> <strong id="simWeighted">-</strong></p>
           <div id="simVerdict" class="banner warn" role="status"></div>
+        </div>
+        <div id="simCoach" class="coach" aria-labelledby="h-coach">
+          <h3 id="h-coach" data-i18n="coach.title">Runway Coach</h3>
+          <p class="note" data-i18n="coach.intro">Let AI turn the numbers above into a study plan: which course deserves your time first and what to do each week. The grade figures still come from the simulator; the AI does not calculate them or decide your risk.</p>
+          <p class="note" data-i18n="coach.privacy">When you press the button, the course names, credits, grades and the simulator's figures are sent to an external AI service (OpenRouter) to write the plan. Your name, student ID and email are not sent, and the system does not save the plan. Course names are sent exactly as you typed them, so keep personal information out of course names.</p>
+          <details class="coach-sent">
+            <summary data-i18n="coach.showSent">See the data that will be sent to the AI</summary>
+            <pre id="coachSentJson"></pre>
+          </details>
+          <div style="margin-top:12px"><button id="coachAsk" type="button" data-i18n="coach.ask">Ask AI for a plan</button></div>
+          <p class="note" id="coachHint" style="margin:8px 0 0" hidden></p>
+          <div class="status" id="coachStatus" role="status"></div>
+          <div id="coachPlan" aria-live="polite" hidden>
+            <div class="banner warn" data-i18n="coach.aiLabel">Written by AI: general guidance only, not an official result, and the AI does not know your course content.</div>
+            <p id="coachSummary" style="font-weight:600"></p>
+            <h4 data-i18n="coach.priorities">Courses to give time to first</h4>
+            <ol id="coachPriorities"></ol>
+            <h4 data-i18n="coach.habits">Weekly study habits</h4>
+            <ul id="coachHabits"></ul>
+            <p id="coachNote" class="note" hidden></p>
+          </div>
         </div>
       </div>
     </section>

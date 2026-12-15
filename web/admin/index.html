@@ -159,13 +159,20 @@
           <span data-i18n="adm.import1">Neutral format, not tied to the existing system (JSON):</span> <code>grades</code>, <code>attendance</code>, <code>assignments</code> <span data-i18n="adm.import2">all three lists are required. An example is at</span>
           <code>functions/scripts/sample-learning-data.json</code> <span data-i18n="adm.import3">If the data is incomplete or malformed the run fails, the existing data is not touched, and every admin is notified. If it succeeds, the new set replaces the old one completely and risk is assessed right away.</span>
         </p>
+        <p class="note">
+          <span data-i18n="adm.importCsv1">Or use a CSV file exported from the LMS: one row per learner, course and period. Name the learner by email (matched against the email of student accounts) or by learnerId. Columns:</span>
+          <code>email</code>, <code>course</code>, <code>period</code>, <code>grade</code>, <code>attendance_rate</code>, <code>assignments_required</code>, <code>assignments_submitted</code>.
+          <span data-i18n="adm.importCsv2">A blank cell means no data of that kind. Grades can be numbers from 0 to 4 or letters from A to F. Other columns, such as names, are not sent.</span>
+          <a id="sampleCsv" href="#" download="sample-learning-data.csv" data-i18n="adm.sampleCsv">Download a sample CSV file</a>
+        </p>
         <form id="importForm">
-          <label class="field"><span data-i18n="adm.pickFile">Choose a JSON file</span> <input id="importFile" type="file" accept=".json,application/json"></label>
+          <label class="field"><span data-i18n="adm.pickFile">Choose a JSON or CSV file</span> <input id="importFile" type="file" accept=".json,.csv,application/json,text/csv"></label>
           <label class="field" style="margin-top:8px"><span data-i18n="adm.pasteJson">Or paste JSON here</span>
             <textarea id="importText" rows="6" spellcheck="false" style="font-family:monospace;font-size:0.8125rem;padding:8px;border:1px solid var(--color-border);border-radius:4px"></textarea>
           </label>
           <div class="actions"><button type="submit" data-i18n="adm.importBtn">Import and assess risk</button></div>
           <div class="status" id="importStatus" role="alert"></div>
+          <ul id="importWarnings" class="note" hidden></ul>
         </form>
         <h2 style="margin-top:16px;font-size:1rem" data-i18n="adm.lastRuns">Latest sync runs</h2>
         <table id="runTable">

@@ -14,6 +14,14 @@
 // learnerId is the learner's users/{uid}. `period` must sort chronologically as
 // a string (e.g. "2568-1"), see risk.js.
 //
+// A row may name the learner by `email` instead of `learnerId` (exactly one of
+// the two): a file exported from the LMS knows the student's email, not the
+// Firebase uid (web/admin/csv-import.js builds such rows from a CSV file). The
+// email is matched case-insensitively against `users.email` of student
+// accounts and replaced by the uid before anything is stored, so the stored
+// records keep the same shape. An email that matches no student, or more than
+// one, is skipped and reported like an unknown learnerId.
+//
 // A round either succeeds or fails as a whole:
 //   - the payload is validated BEFORE anything is written; incomplete (a list
 //     missing, or no records at all) or malformed rows fail the round and the
@@ -24,7 +32,9 @@
 //   - success: the stored records are replaced by the new set, state = normal,
 //     lastSuccessAt = now, then the risk assessment runs (OP-07)
 // Records for learners that do not exist (or are not students) are skipped and
-// reported, not treated as a failure.
+// reported, not treated as a failure, unless that leaves no record at all: then
+// the round fails (incomplete) so a file with the wrong ids or emails cannot
+// wipe the stored data.
 //
 // Failure causes a connector would see (legacy not answering, timeout) cannot
 // happen here; add them when a connector exists.
@@ -50,7 +60,11 @@ const count = (v) => Number.isInteger(v) && v >= 0;
 
 function checkRow(key, r) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return "ต้องเป็นออบเจ็กต์";
-  if (!nonEmpty(r.learnerId)) return "ต้องมี learnerId";
+  const hasId = nonEmpty(r.learnerId);
+  const hasEmail = nonEmpty(r.email);
+  if (!hasId && !hasEmail) return "ต้องมี learnerId หรือ email";
+  if (hasId && hasEmail) return "ระบุ learnerId หรือ email อย่างใดอย่างหนึ่งเท่านั้น";
+  if (r.email != null && !(hasEmail && r.email.includes("@"))) return "email ไม่ถูกต้อง";
   if (!nonEmpty(r.course)) return "ต้องมี course";
   if (!nonEmpty(r.period)) return "ต้องมี period";
   if (key === "grades" && !(num(r.grade) && r.grade >= 0)) return "grade ต้องเป็นตัวเลขไม่ติดลบ";
@@ -61,6 +75,10 @@ function checkRow(key, r) {
   }
   return null;
 }
+
+const normEmail = (e) => e.trim().toLowerCase();
+// Who a row is about before emails are resolved (for the duplicate check).
+const who = (r) => (nonEmpty(r.learnerId) ? r.learnerId : `email:${normEmail(r.email)}`);
 
 // Returns { reason, errors, total } on failure, or { rows } on success.
 function validate(payload) {
@@ -82,7 +100,7 @@ function validate(payload) {
     payload[key].forEach((r, i) => {
       const problem = checkRow(key, r);
       if (problem) return errors.push(`${key}[${i}]: ${problem}`);
-      const id = `${r.learnerId}\u0000${r.course}\u0000${r.period}`;
+      const id = `${who(r)}\u0000${r.course}\u0000${r.period}`;
       if (seen.has(id)) return errors.push(`${key}[${i}]: ซ้ำกับรายการก่อนหน้า (learnerId, course, period เดียวกัน)`);
       seen.add(id);
       rows[key].push(r);
@@ -144,6 +162,50 @@ async function recordFailure(db, { runRef, actor, source, startedAt, reason, err
   return { ok: false, runId: runRef.id, outcome, reason, errorCount: total, errors: errors.slice(0, MAX_REPORTED) };
 }
 
+// lower-cased email -> uid of student accounts; null when two students share it.
+async function studentIdsByEmail(db) {
+  const snap = await db.collection("users").where("roles", "array-contains", "student").get();
+  const map = new Map();
+  for (const d of snap.docs) {
+    const email = d.data().email;
+    if (!nonEmpty(email)) continue;
+    const key = normEmail(email);
+    map.set(key, map.has(key) ? null : d.id);
+  }
+  return map;
+}
+
+// Replaces `email` with the matching student's learnerId. Rows whose email
+// matches nobody are dropped and their emails returned in `unmatched`. Two rows
+// that turn out to be the same learner, course and period (one by learnerId,
+// one by email) are a duplicate, reported with the row's original index.
+async function resolveEmails(db, rows) {
+  const needed = KINDS.some(({ key }) => rows[key].some((r) => nonEmpty(r.email)));
+  const byEmail = needed ? await studentIdsByEmail(db) : new Map();
+  const out = {};
+  const unmatched = new Set();
+  const errors = [];
+  for (const { key } of KINDS) {
+    const seen = new Set();
+    out[key] = [];
+    rows[key].forEach((r, i) => {
+      let row = r;
+      if (nonEmpty(r.email)) {
+        const email = normEmail(r.email);
+        const uid = byEmail.get(email);
+        if (!uid) return unmatched.add(email);
+        const { email: _email, ...rest } = r;
+        row = { ...rest, learnerId: uid };
+      }
+      const id = docId(row);
+      if (seen.has(id)) return errors.push(`${key}[${i}]: ซ้ำกับรายการก่อนหน้า (learnerId, course, period เดียวกัน)`);
+      seen.add(id);
+      out[key].push(row);
+    });
+  }
+  return { rows: out, unmatched: [...unmatched], errors };
+}
+
 async function importLearningData(db, auth, data) {
   const actor = await requireAdmin(db, auth);
   const startedAt = new Date();
@@ -154,19 +216,28 @@ async function importLearningData(db, auth, data) {
   const v = validate(data);
   if (v.errors) return recordFailure(db, { ...ctx, ...v });
 
+  const resolved = await resolveEmails(db, v.rows);
+  if (resolved.errors.length) {
+    return recordFailure(db, { ...ctx, reason: "malformed", errors: resolved.errors, total: resolved.errors.length });
+  }
+
   // Skip rows for learners that do not exist or are not students.
-  const ids = [...new Set(KINDS.flatMap((k) => v.rows[k.key].map((r) => r.learnerId)))];
+  const ids = [...new Set(KINDS.flatMap((k) => resolved.rows[k.key].map((r) => r.learnerId)))];
   const known = new Set();
   for (let i = 0; i < ids.length; i += CHUNK) {
     const snaps = await db.getAll(...ids.slice(i, i + CHUNK).map((id) => db.collection("users").doc(id)));
     for (const s of snaps) if (s.exists && (s.data().roles ?? []).includes("student")) known.add(s.id);
   }
-  const unknown = ids.filter((id) => !known.has(id));
+  const unknown = [...ids.filter((id) => !known.has(id)), ...resolved.unmatched];
+  if (known.size === 0) {
+    const errors = ["ไม่พบผู้เรียนในระบบที่ตรงกับข้อมูลสักคน ตรวจ learnerId หรือ email อีกครั้ง"];
+    return recordFailure(db, { ...ctx, reason: "incomplete", errors, total: 1 });
+  }
 
   const counts = {};
   try {
     for (const { key, collection } of KINDS) {
-      const rows = v.rows[key].filter((r) => known.has(r.learnerId));
+      const rows = resolved.rows[key].filter((r) => known.has(r.learnerId));
       counts[key] = rows.length;
       const keep = new Set(rows.map(docId));
       const ops = rows.map((r) => (batch) =>

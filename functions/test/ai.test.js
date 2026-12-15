@@ -57,3 +57,115 @@ test("parseSummary returns null for any other shape", async () => {
     assert.equal(parseSummary(bad, true), null, String(bad));
   }
 });
+
+// ---- Runway Coach ---------------------------------------------------------
+
+const RESULT = { verdict: "can-escape", mean: 2.5, threshold: 2, required: { average: 1.8, letter: "C" }, remainingCount: 2 };
+
+test("buildCoachInput sends only name, credits, grades and the simulator numbers", async () => {
+  const { buildCoachInput } = await load();
+  const leaky = [
+    { courseId: "c1", learnerId: "stu-1", name: "Calculus", credits: 3, grade: 2.5, expected: 4, email: "a@x.test", createdAt: 1 },
+    { courseId: "c2", learnerId: "stu-1", name: "Databases", credits: 3, grade: null, expected: 3 },
+    { courseId: "c3", name: "Statistics", credits: 2, grade: null, expected: null },
+  ];
+  const input = buildCoachInput({ courses: leaky, result: { ...RESULT, learnerId: "stu-1", extra: "x" } });
+  assert.deepEqual(input, {
+    threshold: 2,
+    mean: 2.5,
+    verdict: "can-escape",
+    requiredAverage: 1.8,
+    requiredLetter: "C",
+    courses: [
+      { name: "Calculus", credits: 3, grade: 2.5, expectedGrade: null }, // an actual grade wins over an expectation
+      { name: "Databases", credits: 3, grade: null, expectedGrade: 3 },
+      { name: "Statistics", credits: 2, grade: null, expectedGrade: null },
+    ],
+  });
+  const sent = JSON.stringify(input);
+  for (const secret of ["stu-1", "a@x.test", "c1", "createdAt"]) assert.equal(sent.includes(secret), false, secret);
+});
+
+test("buildCoachInput clips long names, skips malformed rows, and copes with a missing result", async () => {
+  const { buildCoachInput } = await load();
+  const input = buildCoachInput({
+    courses: [{ name: "ก".repeat(300), credits: 3, grade: null }, { name: "  ", credits: 3 }, { name: "No credits" }, null],
+    result: { verdict: "no-threshold" },
+  });
+  assert.equal(input.courses.length, 1);
+  assert.equal(input.courses[0].name.length, 100);
+  assert.deepEqual([input.threshold, input.mean, input.requiredAverage, input.requiredLetter], [null, null, null, null]);
+  assert.deepEqual(buildCoachInput(), { threshold: null, mean: null, verdict: null, requiredAverage: null, requiredLetter: null, courses: [] });
+});
+
+test("canAskCoach needs a threshold and at least one course without a grade", async () => {
+  const { buildCoachInput, canAskCoach } = await load();
+  const ask = (courses, threshold) => canAskCoach(buildCoachInput({ courses, result: { threshold, verdict: "x" } }));
+  assert.equal(ask([{ name: "A", credits: 3, grade: null }], 2), true);
+  assert.equal(ask([{ name: "A", credits: 3, grade: null, expected: 3 }], 2), true); // a target still needs a plan
+  assert.equal(ask([{ name: "A", credits: 3, grade: 3 }], 2), false);
+  assert.equal(ask([{ name: "A", credits: 3, grade: null }], null), false);
+  assert.equal(ask([], 2), false);
+  assert.equal(canAskCoach(null), false);
+});
+
+const PLAN = {
+  summary: "ต้องเฉลี่ยอย่างน้อย 1.8 ในวิชาที่เหลือ",
+  priorities: [
+    { course: "Databases", advice: "ทำโจทย์ SQL ทุกสัปดาห์" },
+    { course: "Statistics", advice: "ทบทวนสูตรก่อนเรียนคาบถัดไป" },
+  ],
+  weeklyHabits: ["ทบทวนบทเรียน 30 นาทีหลังเรียน", "ถามอาจารย์เมื่อไม่เข้าใจ"],
+  note: "",
+};
+
+test("parseCoachPlan accepts the expected shape, fenced or not, and clips long fields", async () => {
+  const { parseCoachPlan } = await load();
+  const names = ["Databases", "Statistics"];
+  assert.deepEqual(parseCoachPlan(JSON.stringify(PLAN), names), PLAN);
+  assert.equal(parseCoachPlan("```json\n" + JSON.stringify(PLAN) + "\n```", names).priorities.length, 2);
+  assert.equal(parseCoachPlan(JSON.stringify({ ...PLAN, note: null }), names).note, "");
+  const { note: _omitted, ...withoutNote } = PLAN;
+  assert.equal(parseCoachPlan(JSON.stringify(withoutNote), names).note, "");
+  const long = {
+    summary: "ก".repeat(900),
+    priorities: Array.from({ length: 9 }, () => ({ course: "Databases", advice: "ข".repeat(900) })),
+    weeklyHabits: Array(9).fill("ค".repeat(900)),
+    note: "ง".repeat(900),
+  };
+  const p = parseCoachPlan(JSON.stringify(long), names);
+  assert.deepEqual([p.summary.length, p.priorities.length, p.priorities[0].advice.length], [400, 5, 300]);
+  assert.deepEqual([p.weeklyHabits.length, p.weeklyHabits[0].length, p.note.length], [5, 200, 300]);
+});
+
+test("parseCoachPlan drops courses the student does not have, and is null when none is left", async () => {
+  const { parseCoachPlan } = await load();
+  const plan = { ...PLAN, priorities: [{ course: "Quantum Physics", advice: "x" }, ...PLAN.priorities] };
+  const p = parseCoachPlan(JSON.stringify(plan), ["Databases", "Statistics"]);
+  assert.deepEqual(p.priorities.map((x) => x.course), ["Databases", "Statistics"]);
+  assert.equal(parseCoachPlan(JSON.stringify(plan), ["Calculus"]), null);
+  // without a list of allowed names nothing is filtered
+  assert.equal(parseCoachPlan(JSON.stringify(plan)).priorities.length, 3);
+});
+
+test("parseCoachPlan returns null for any other shape", async () => {
+  const { parseCoachPlan } = await load();
+  const bad = [
+    "", "แผนคือ...", "[]", "{}", undefined,
+    JSON.stringify({ ...PLAN, summary: "" }),
+    JSON.stringify({ ...PLAN, priorities: "x" }),
+    JSON.stringify({ ...PLAN, priorities: [{ course: "Databases" }] }),
+    JSON.stringify({ ...PLAN, priorities: [] }),
+    JSON.stringify({ ...PLAN, weeklyHabits: "x" }),
+    JSON.stringify({ ...PLAN, weeklyHabits: [1] }),
+    JSON.stringify({ ...PLAN, note: 5 }),
+  ];
+  for (const b of bad) assert.equal(parseCoachPlan(b, ["Databases", "Statistics"]), null, String(b));
+});
+
+test("generateStudyPlan refuses input with nothing to plan before any request is made", async () => {
+  const { generateStudyPlan, buildCoachInput, AiError } = await load();
+  const done = buildCoachInput({ courses: [{ name: "A", credits: 3, grade: 3 }], result: { threshold: 2, verdict: "safe" } });
+  await assert.rejects(() => generateStudyPlan(done), AiError);
+  await assert.rejects(() => generateStudyPlan(null), AiError);
+});

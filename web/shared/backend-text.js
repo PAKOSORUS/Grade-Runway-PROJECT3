@@ -130,6 +130,13 @@ export const BACKEND_TEXT = [
   // sync.js: record problems, failure alerts
   ["ต้องเป็นออบเจ็กต์", "Must be an object"],
   ["ต้องมี {field}", "{field} is required"],
+  ["ต้องมี learnerId หรือ email", "learnerId or email is required"],
+  ["ระบุ learnerId หรือ email อย่างใดอย่างหนึ่งเท่านั้น", "Give either learnerId or email, not both"],
+  ["email ไม่ถูกต้อง", "email is invalid"],
+  [
+    "ไม่พบผู้เรียนในระบบที่ตรงกับข้อมูลสักคน ตรวจ learnerId หรือ email อีกครั้ง",
+    "No learner in the system matches the data. Check the learnerId or email values",
+  ],
   ["grade ต้องเป็นตัวเลขไม่ติดลบ", "grade must be a non-negative number"],
   ["rate ต้องเป็นตัวเลข 0-100", "rate must be a number from 0 to 100"],
   ["required และ submitted ต้องเป็นจำนวนเต็มไม่ติดลบ", "required and submitted must be non-negative integers"],
@@ -182,6 +189,7 @@ export const BACKEND_TEXT = [
   ["เรียก AI ไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วลองใหม่", "The AI call failed — check the connection and try again"],
   ["ไม่มีเนื้อหาข้อความให้วิเคราะห์", "There is no message content to analyze"],
   ["ไม่มีเนื้อหาข้อความให้สรุป", "There is no message content to summarize"],
+  ["ยังไม่มีข้อมูลพอให้โค้ชวางแผน", "There is not enough data for the coach to plan yet"],
 ];
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
