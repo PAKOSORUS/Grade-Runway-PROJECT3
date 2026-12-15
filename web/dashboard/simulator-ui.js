@@ -395,8 +395,6 @@ export async function loadSimulator(callables, roles) {
     $("simCancel").addEventListener("click", resetForm);
     $("simCourseSearch").addEventListener("input", renderCourseOptions);
     $("simCourse").addEventListener("change", showCredits);
-    $("simCourseSearch").addEventListener("input", renderCourseOptions);
-    $("simCourse").addEventListener("change", showCredits);
     $("coachAsk").addEventListener("click", askCoach);
   }
   resetForm();
