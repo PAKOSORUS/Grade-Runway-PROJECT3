@@ -134,6 +134,9 @@ test("invalid rules are rejected and nothing is written", async () => {
     { variable: "grade", name: "x", threshold: "2" },
     { variable: "attendance", name: "x", threshold: 120 },
     { variable: "grade", name: "x", threshold: -1 },
+    { variable: "grade", name: "x", threshold: 4.5 },
+    { variable: "grade", name: "x", threshold: 13 },
+    { variable: "grade", name: "x", threshold: 2.3 },
     { variable: "trend", name: "x", threshold: 1.5 },
     { variable: "trend", name: "x", threshold: 0 },
   ]) {
@@ -141,6 +144,16 @@ test("invalid rules are rejected and nothing is written", async () => {
   }
   assert.equal((await db.collection("riskThresholdRules").get()).size, 0);
   assert.equal((await db.collection("configChangeAudits").get()).size, 0);
+});
+
+test("a grade threshold is 0-4.0 in steps of 0.5", async () => {
+  for (const threshold of [0, 0.5, 2, 2.5, 3.5, 4]) {
+    const added = await thresholds.setThreshold(db, ADMIN, { variable: "grade", name: `g${threshold}`, threshold });
+    assert.equal(added.threshold, threshold);
+  }
+  const rule = (await db.collection("riskThresholdRules").get()).docs[0].id;
+  assert.equal(await code(thresholds.setThreshold(db, ADMIN, { ruleId: rule, threshold: 4.5 })), "invalid-argument");
+  assert.equal(await code(thresholds.setThreshold(db, ADMIN, { ruleId: rule, threshold: 1.25 })), "invalid-argument");
 });
 
 test("add and change a rule write audit with before/after; unchanged writes nothing", async () => {

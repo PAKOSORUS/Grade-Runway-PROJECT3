@@ -1,7 +1,7 @@
 # Detailed Design: จัดการซิงก์ล้มเหลว ป้ายข้อมูลไม่ทันสมัย และป้ายรอข้อมูล (ฟีเจอร์ 18)
 
 ที่มา: [[../../feature-list#18. จัดการซิงก์ล้มเหลว ป้ายข้อมูลไม่ทันสมัย และป้ายรอข้อมูล|Feature List ข้อ 18]], [[../../user-journey#Journey: ผู้ดูแลระบบตั้งค่าการเชื่อมต่อและ threshold|Journey ผู้ดูแลระบบ]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../api-spec|API Spec]] OP-05, OP-06, OP-07, OP-09, OP-13, [[../db-spec#3.8 SyncState (สถานะข้อมูลปัจจุบัน)|DB Spec SyncState]], [[../architecture#4.1 ซิงก์ข้อมูล ประเมินความเสี่ยง และตั้งค่า threshold|Architecture 4.1]]
-FR/NFR: [[../../../01-requirements/01-spec/20261016-01-sync-failure-handling|FR-19]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-23]]
+FR/NFR: [[../../../01-requirements/01-spec/20261016-01-sync-failure-handling|FR-19]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-23]] (ใช้ซ้ำโดย [[../../../01-requirements/01-spec/20261215-02-learning-data-file-import|FR-36]] ในช่องทางนำเข้าไฟล์ ดู [[learning-data-file-import|ฟีเจอร์ 30]])
 Test case: [[../../../03-testing/01-test-plan/test-cases/sync-failure-handling|sync-failure-handling]]
 
 ## 1. Sequence Flow
@@ -41,6 +41,8 @@ sequenceDiagram
     C-->>LN: ไม่ทันสมัย: ข้อมูลล่าสุด + ป้าย / รอข้อมูล: เฉพาะสถานะ + ป้ายรอข้อมูล
 ```
 
+**ช่องทางไฟล์ (OP-52):** พฤติกรรมล้มเหลวเดียวกันนี้ใช้กับการนำเข้าไฟล์ของ Admin ด้วย (FR-36 ตามฟีเจอร์ 30): ข้อมูลไม่ครบ/แถวผิดรูปแบบ/แถวซ้ำ/ข้ามผู้เรียนจนไม่เหลือรายการ → SyncRun (ช่องทางนำเข้า = ไฟล์, ผลซิงก์ = ล้มเหลวมีข้อมูลเดิม หรือ ล้มเหลวครั้งแรกไม่มีข้อมูลเดิม) SyncState เป็นไม่ทันสมัย/รอข้อมูล แจ้ง Admin ทุกคน ไม่แตะข้อมูลการเรียนเดิม ต่างจาก OP-06 ตรงที่ผู้เรียกคือ Admin จึงได้ ERR-IMPORT-REJECTED พร้อมเหตุผลต่อแถวกลับทันที และไม่ต้องมี LegacyConnectionConfig รายละเอียดที่ [[learning-data-file-import]]
+
 ## 2. Operation ↔ Entity
 
 | Operation | Entity | กระทำ |
@@ -50,7 +52,8 @@ sequenceDiagram
 | OP-06 | Notification (ซิงก์ล้มเหลว อ้าง SyncRun) | สร้างถึง Admin ทุกคน |
 | OP-06 | GradeRecord/AttendanceRecord/AssignmentRecord | ไม่แตะ (ข้อมูลเดิมคงอยู่) |
 | [[../api-spec#OP-07 ประเมินความเสี่ยงผู้เรียน\|OP-07]] | RiskAssessment ฯลฯ | เรียกเฉพาะกรณีเคยสำเร็จ |
-| [[../api-spec#OP-05 ดูสถานะการซิงก์\|OP-05]], [[../api-spec#OP-09 ดูแดชบอร์ดของฉัน\|OP-09]], [[../api-spec#OP-13 ดูการแจ้งเตือนในระบบของฉัน\|OP-13]] | SyncState, SyncRun, Notification | อ่าน |
+| [[../api-spec#OP-05 ดูสถานะการซิงก์\|OP-05]], [[../api-spec#OP-09 ดูแดชบอร์ดของฉัน\|OP-09]], [[../api-spec#OP-13 ดูการแจ้งเตือนในระบบของฉัน\|OP-13]] | SyncState, SyncRun, Notification | อ่าน (OP-05 แสดงช่องทางนำเข้าและผู้สั่งนำเข้าของรอบล่าสุดด้วย) |
+| [[../api-spec#OP-52 นำเข้าข้อมูลการเรียนจากไฟล์\|OP-52]] (ล้มเหลว) | SyncRun (ช่องทางนำเข้า = ไฟล์), SyncState, Notification | สร้าง/แก้/สร้างถึง Admin ทุกคน เช่นเดียวกับ OP-06 ไม่แตะข้อมูลการเรียนเดิม |
 
 ## 3. State Transition
 
@@ -80,6 +83,8 @@ stateDiagram-v2
 | ผู้เรียกดูแดชบอร์ดขณะรอข้อมูล | ไม่ส่งผลประเมิน ตัวแปร หรือคำแนะนำ | OP-09 |
 | ไม่มี Admin ใช้งานอยู่ | ไม่ให้เกิด เพราะกันปิด Admin คนสุดท้าย | OP-30, OP-31 |
 | อีเมลแจ้ง Admin | ไม่มี ช่องทางในระบบเท่านั้น | db-spec ข้อสมมติฐาน |
+| นำเข้าไฟล์ผิด (ช่องทางไฟล์) | ปฏิเสธทั้งรอบ ไม่แตะข้อมูลเดิม สถานะเป็นไม่ทันสมัย (เคยสำเร็จ) หรือรอข้อมูล (ไม่เคย) แจ้ง Admin ทุกคน ประเมินต่อด้วยข้อมูลเดิมเฉพาะเมื่อเคยมีข้อมูล | OP-52 ข้อ 5, FR-36 |
+| ซิงก์ล้มเหลวหลายรอบสลับช่องทาง (API/ไฟล์) | SyncState อิงผลรอบล่าสุดของช่องทางใดก็ได้ ป้ายหายเมื่อรอบสำเร็จช่องทางใดช่องทางหนึ่ง | OP-05, OP-52 |
 
 ## 5. ช่องว่างที่พบ
 

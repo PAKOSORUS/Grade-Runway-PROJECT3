@@ -15,7 +15,10 @@ function checkThreshold(variable, v) {
   if ((variable === "attendance" || variable === "assignment") && (v < 0 || v > 100)) {
     throw invalid("ค่า threshold ของการเข้าเรียนและการส่งงานต้องอยู่ระหว่าง 0-100");
   }
-  if (variable === "grade" && v < 0) throw invalid("ค่า threshold ของเกรดต้องไม่ติดลบ");
+  // Grade scale is 0-4.0; thresholds move in steps of 0.5 (0, 0.5, ..., 4.0).
+  if (variable === "grade" && (v < 0 || v > 4 || !Number.isInteger(v * 2))) {
+    throw invalid("ค่า threshold ของเกรดต้องอยู่ระหว่าง 0-4.0 และเพิ่มทีละ 0.5");
+  }
   if (variable === "trend" && (!Number.isInteger(v) || v < 1)) {
     throw invalid("ค่า threshold ของแนวโน้มต้องเป็นจำนวนช่วงเวลาที่ลดลงต่อเนื่อง (จำนวนเต็ม 1 ขึ้นไป)");
   }

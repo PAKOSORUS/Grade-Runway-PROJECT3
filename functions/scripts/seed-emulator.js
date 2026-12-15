@@ -77,6 +77,33 @@ async function main() {
     db.collection("riskThresholdRules").doc(id).set({ variable, name, threshold, updatedBy: "rev-2", updatedAt: ts("2026-10-27T09:00:00+07:00"), _seed: true });
   await rule("rule-att", "attendance", "เข้าเรียนต่ำกว่าเกณฑ์", 80);
   await rule("rule-trend", "trend", "เกรดลดลงต่อเนื่อง", 2);
+  // Central course catalog for the Runway Simulator (one course is inactive) and
+  // student rows that reference it. Old free-text rows are no longer seeded.
+  const catalog = [
+    ["MATH101", "Calculus I", 3, "active"],
+    ["MATH102", "Calculus II", 3, "active"],
+    ["PHYS101", "General Physics", 3, "active"],
+    ["CS101", "Introduction to Programming", 3, "active"],
+    ["CS201", "Data Structures", 3, "active"],
+    ["ENG101", "English for Academic Purposes", 2, "active"],
+    ["STAT201", "Statistics for Engineers", 3, "active"],
+    ["HIST100", "World History (retired)", 2, "inactive"],
+  ];
+  for (const [code, name, credits, status] of catalog) {
+    await db.collection("courseCatalog").doc(code).set({
+      code, name, credits, status, createdAt: ts("2026-10-01T09:00:00+07:00"), updatedAt: ts("2026-10-01T09:00:00+07:00"), _seed: true,
+    });
+  }
+  const picks = [
+    ["stu-1", "MATH101", 2.5], ["stu-1", "CS101", 3.5], ["stu-1", "PHYS101", null], ["stu-1", "HIST100", 3],
+    ["stu-2", "MATH101", 3.5], ["stu-2", "ENG101", 4],
+  ];
+  for (const [learnerId, catalogCourseId, grade] of picks) {
+    await db.collection("selfReportedCourses").add({
+      learnerId, catalogCourseId, grade, source: "self-reported",
+      createdAt: ts("2026-10-20T09:00:00+07:00"), updatedAt: ts("2026-10-20T09:00:00+07:00"), _seed: true,
+    });
+  }
   console.log("Seeded emulator: reviewer1@example.test / reviewer2@example.test / student1@example.test / student2@example.test / advisor1@example.test / dual@example.test (student+lecturer) / norole@example.test (no roles)");
   console.log(`Password for all: ${PASSWORD}`);
 }

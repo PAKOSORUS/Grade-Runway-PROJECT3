@@ -116,6 +116,26 @@ function policyPatch() {
 }
 
 // ---- thresholds ----
+// Each variable has its own range (the Backend checks the same ranges):
+// grade 0-4.0 in steps of 0.5; attendance and assignment are percentages, 0-100;
+// trend is a whole number of periods, 1 or more.
+function limitThresholdInput(input, variable) {
+  input.removeAttribute("min");
+  input.removeAttribute("max");
+  input.step = "any";
+  if (variable === "grade") {
+    input.min = "0";
+    input.max = "4";
+    input.step = "0.5";
+  } else if (variable === "attendance" || variable === "assignment") {
+    input.min = "0";
+    input.max = "100";
+  } else if (variable === "trend") {
+    input.min = "1";
+    input.step = "1";
+  }
+}
+
 async function loadThresholds() {
   const rules = (await call.listThresholds({})).data;
   const body = $("thresholdBody");
@@ -134,7 +154,7 @@ async function loadThresholds() {
     valueTd.dataset.label = t("adm.thresholdValue");
     const input = document.createElement("input");
     input.type = "number";
-    input.step = "any";
+    limitThresholdInput(input, r.variable);
     input.value = r.threshold;
     input.setAttribute("aria-label", t("adm.thresholdOf", { name: r.name }));
     valueTd.appendChild(input);
@@ -150,6 +170,7 @@ async function loadThresholds() {
     save.className = "secondary";
     ti(save, "adm.save");
     save.addEventListener("click", async () => {
+      if (!input.reportValidity()) return;
       const ok = await attempt(
         "thresholdStatus",
         () => call.setThreshold({ ruleId: r.ruleId, threshold: input.value.trim() === "" ? undefined : Number(input.value) }),
@@ -332,6 +353,102 @@ async function loadAssignments() {
   }
 }
 
+// ---- course catalog ----
+let editingCourse = null; // catalogCourseId being edited, or null when adding
+
+// Status lines of this tab keep their state ({ key } for our own text, { raw } for a Backend
+// message, plus kind) so they are written again in the current language when it changes.
+const courseStatuses = {};
+function setCourseStatus(id, state) {
+  courseStatuses[id] = state;
+  const e = $(id);
+  if (!state) {
+    e.textContent = "";
+    e.className = "status";
+    return;
+  }
+  e.textContent = state.key ? t(state.key) : translateBackend(state.raw);
+  e.className = `status ${state.kind ?? ""}`;
+}
+onLangChange(() => {
+  for (const [id, state] of Object.entries(courseStatuses)) if (state) setCourseStatus(id, state);
+});
+async function attemptCourse(statusId, action, okKey) {
+  setCourseStatus(statusId, { key: "adm.saving" });
+  try {
+    await action();
+    setCourseStatus(statusId, { key: okKey, kind: "ok" });
+    return true;
+  } catch (err) {
+    console.error(err);
+    setCourseStatus(statusId, { raw: (err && err.message) || String(err), kind: "error" });
+    return false;
+  }
+}
+
+function resetCourseForm() {
+  editingCourse = null;
+  $("courseForm").reset();
+  $("cCode").readOnly = false;
+  $("cCancel").hidden = true;
+  ti($("cSave"), "adm.courseAdd");
+}
+
+function startCourseEdit(c) {
+  editingCourse = c.catalogCourseId;
+  $("cCode").value = c.code;
+  $("cCode").readOnly = true;
+  $("cName").value = c.name;
+  $("cCredits").value = c.credits;
+  $("cCancel").hidden = false;
+  ti($("cSave"), "adm.courseSave");
+  setCourseStatus("courseStatus", null);
+  $("cName").focus();
+}
+
+async function loadCourses() {
+  try {
+    const rows = (await call.listCourseCatalog({})).data;
+    const body = $("courseBody");
+    body.replaceChildren();
+    for (const c of rows) {
+      const tr = document.createElement("tr");
+      for (const text of [c.code, c.name, String(c.credits)]) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        tr.appendChild(td);
+      }
+      ti(tr.appendChild(document.createElement("td")), c.status === "active" ? "adm.courseActive" : "adm.courseInactive");
+      const actions = document.createElement("td");
+      const edit = ti(document.createElement("button"), "adm.courseEdit");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.addEventListener("click", () => startCourseEdit(c));
+      const toggle = ti(document.createElement("button"), c.status === "active" ? "adm.courseDeactivate" : "adm.courseActivate");
+      toggle.type = "button";
+      toggle.className = "secondary";
+      toggle.addEventListener("click", async () => {
+        const ok = await attemptCourse(
+          "courseListStatus",
+          () => call.setCatalogCourseStatus({ catalogCourseId: c.catalogCourseId, status: c.status === "active" ? "inactive" : "active" }),
+          "adm.done"
+        );
+        if (ok) {
+          await loadCourses();
+          await loadHistory();
+        }
+      });
+      actions.append(edit, " ", toggle);
+      tr.appendChild(actions);
+      body.appendChild(tr);
+    }
+    if (rows.length === 0) setCourseStatus("courseListStatus", { key: "adm.noCourses" });
+  } catch (err) {
+    console.error(err);
+    setCourseStatus("courseListStatus", { raw: (err && err.message) || String(err), kind: "error" });
+  }
+}
+
 // ---- history ----
 const compact = (v) => (v === null || v === undefined ? "-" : JSON.stringify(v));
 
@@ -395,6 +512,7 @@ async function loadAll() {
     setStatus("importStatus", errorText(err), "error");
   }
   await loadAssignments();
+  await loadCourses();
   await loadHistory();
 }
 
@@ -421,6 +539,7 @@ async function main() {
   for (const name of [
     "getSystemPolicy", "setSystemPolicy", "upsertUser", "assignLearner",
     "unassignLearner", "transferLearner", "listAssignments", "listChangeAudits", "getMyProfile",
+    "listCourseCatalog", "saveCatalogCourse", "setCatalogCourseStatus",
     "listThresholds", "setThreshold", "runRiskAssessment", "importLearningData", "listSyncRuns",
   ]) call[name] = httpsCallable(functions, name);
 
@@ -441,6 +560,8 @@ async function main() {
     }
   });
 
+  limitThresholdInput($("tValue"), $("tVariable").value);
+  $("tVariable").addEventListener("change", () => limitThresholdInput($("tValue"), $("tVariable").value));
   $("thresholdForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const ok = await attempt(
@@ -489,6 +610,19 @@ async function main() {
       }
     });
   }
+  $("courseForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = { name: $("cName").value, credits: Number($("cCredits").value) };
+    if (editingCourse) payload.catalogCourseId = editingCourse;
+    else payload.code = $("cCode").value;
+    const ok = await attemptCourse("courseStatus", () => call.saveCatalogCourse(payload), "adm.courseSaved");
+    if (ok) {
+      resetCourseForm();
+      await loadCourses();
+      await loadHistory();
+    }
+  });
+  $("cCancel").addEventListener("click", () => { resetCourseForm(); setCourseStatus("courseStatus", null); });
   $("aReload").addEventListener("click", loadAssignments);
   $("hReload").addEventListener("click", loadHistory);
   $("hCategory").addEventListener("change", loadHistory);
