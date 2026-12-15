@@ -27,7 +27,7 @@
 | FR-27 | นิยามและประเมินเกณฑ์ "ผู้ผ่านเกณฑ์" (Admin ตั้งเกณฑ์ ใช้ตัดสิทธิ์ FR-16) (ผู้ใช้ยืนยันระดับแล้ว 2026-10-17) | [[20261017-01-user-role-advisor-eligibility-management#4. Functional Requirements]] | Backlog |
 | NFR-04 | ความปลอดภัยของเนื้อหา (ผู้รับไม่เห็นข้อความที่ยังไม่อนุมัติ/ถูกปฏิเสธ) | [[20261014-02-peer-advice-chat#5. Non-functional Requirements]] | Backlog |
 | NFR-05 | ความรับผิดชอบ/audit trail ของการตรวจข้อความ | [[20261014-02-peer-advice-chat#5. Non-functional Requirements]] | Backlog |
-| NFR-09 | ความปลอดภัยของคีย์บริการ AI ภายนอก (คีย์ไม่ถึงเบราว์เซอร์ เรียกผ่านหลังบ้าน จำกัดอัตรา 10 ครั้งต่อนักศึกษาต่อวัน วันตามเวลา Asia/Bangkok นับเฉพาะครั้งที่ได้แผนกลับมาใช้ได้; คีย์ฝั่งเบราว์เซอร์ยอมรับเฉพาะ dev/emulator บน Hosting จริงต้องไม่มีคีย์; ปัจจุบันยังไม่เป็นไปตามข้อนี้เต็มรูปแบบ ดู Sprint 2) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
+| NFR-09 | ความปลอดภัยของคีย์บริการ AI ภายนอก (คีย์ไม่ถึงเบราว์เซอร์ เรียกผ่านหลังบ้าน จำกัดอัตรา 10 ครั้งต่อนักศึกษาต่อวัน วันตามเวลา Asia/Bangkok นับเฉพาะครั้งที่ได้แผนกลับมาใช้ได้; คีย์ฝั่งเบราว์เซอร์ยอมรับเฉพาะ dev/emulator บน Hosting จริงต้องไม่มีคีย์; เป็นไปตามแล้ว 2026-12-16: การเรียก AI ทั้งหมดอยู่ที่ Cloud Function `functions/lib/ai-gateway.js` (callable `askRunwayCoach`, `analyzeNegative`, `summarizeMessage`) คีย์เก็บใน Secret Manager ชื่อ `OPENROUTER_API_KEY` ผูกเฉพาะสามฟังก์ชันนี้ (emulator ใช้ `functions/.secret.local`) `setGlobalOptions` maxInstances 5 และ `web/` ไม่มีคีย์ ไม่ใช้ `openrouter-config.js` อีก) (เพิ่ม 2026-12-15) | [[20261215-01-runway-simulator-and-coach#5. Non-functional Requirements]] | Backlog |
 
 ## ระดับความสำคัญ: กลาง
 
@@ -60,18 +60,18 @@
 | รหัส | หัวข้อ | เอกสารอ้างอิง | สถานะ |
 |------|--------|---------------|-------|
 | FR-09 | เก็บประวัติการแจ้งเตือนและคำแนะนำ | [[20261014-01-student-risk-alert#4. Functional Requirements]] | Backlog |
-| FR-17 | AI ช่วยวิเคราะห์เชิงลบ/ไม่เชิงลบ (ผู้ตรวจยืนยัน) | [[20261014-02-peer-advice-chat#4. Functional Requirements]] | Backlog |
-| FR-34 | ขอแผนการเรียนจาก AI (Runway Coach) (เพิ่ม 2026-12-15; เพดาน 10 ครั้งต่อวันตาม NFR-09 ไม่นับครั้งที่ AI ล้มเหลว ตรวจ stale ก่อนเพดาน) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
+| FR-17 | AI ช่วยวิเคราะห์เชิงลบ/ไม่เชิงลบ (ผู้ตรวจยืนยัน) (ย้ายไป backend แล้ว 2026-12-16: callable `analyzeNegative`/`summarizeMessage` ใช้ได้เฉพาะ lecturer/admin ที่ active ส่งเฉพาะเนื้อหาข้อความ + ข้อความเดิมและเหตุผลที่ถูกปฏิเสธถ้าส่งใหม่; `saveAiSummary`/`aiLog` เหมือนเดิม; ยังไม่มีเพดานตัวเลข) | [[20261014-02-peer-advice-chat#4. Functional Requirements]] | Backlog |
+| FR-34 | ขอแผนการเรียนจาก AI (Runway Coach) (เพิ่ม 2026-12-15; เพดาน 10 ครั้งต่อวันตาม NFR-09 ไม่นับครั้งที่ AI ล้มเหลว ตรวจ stale ก่อนเพดาน; ย้ายไป backend แล้ว 2026-12-16: callable `askRunwayCoach` สร้างข้อมูลที่ส่ง AI เองจาก `selfReportedCourses` + `courseCatalog` + เกณฑ์เกรด คำนวณด้วย `simulate()` ตัวเดียวกับหน้าเว็บ client ส่งแค่เกรดที่ตั้งเป้า (courseId → คะแนน) กับ `lang`; ERR-PLAN-STALE = `failed-precondition` reason `plan-stale` ตรวจก่อนเพดาน; เพดาน 10 ครั้งต่อนักศึกษาต่อวัน Asia/Bangkok นับเฉพาะครั้งได้แผนใช้ได้ ตัวนับที่ `aiUsage/{uid}` {coachDay, coachCount}; ERR-RATE-LIMITED = `resource-exhausted` reason `rate-limited`; ERR-AI-UNAVAILABLE = `unavailable`) | [[20261215-01-runway-simulator-and-coach#4. Functional Requirements]] | Backlog |
 
 ## Sprint 2: งานเทคนิคที่ยังไม่มี spec
 
-งานด้านล่างยังไม่มีรหัส FR/NFR และไม่มีไฟล์ใน `01-spec/` (เป็นหนี้ทางเทคนิคจากปุ่ม AI ช่วยวิเคราะห์/สรุปของ FR-17) ถ้าจะทำจริงควรผ่าน /capture-requirement เพื่อให้ได้รหัสและ spec
+งานด้านล่างยังไม่มีรหัส FR/NFR และไม่มีไฟล์ใน `01-spec/` (เป็นหนี้ทางเทคนิคจากปุ่ม AI ช่วยวิเคราะห์/สรุปของ FR-17) ถ้าจะทำจริงควรผ่าน /capture-requirement เพื่อให้ได้รหัสและ spec (งานเดียวในหัวข้อนี้ คือของ NFR-09 ทำเสร็จแล้ว 2026-12-16)
 
 ### ความสำคัญ: สูง
 
 | รหัส | หัวข้อ | เอกสารอ้างอิง | สถานะ |
 |------|--------|---------------|-------|
-| (งานเทคนิคของ NFR-09) | ย้ายคีย์ AI ไปไว้ฝั่งที่ผู้ใช้แตะไม่ได้ — ให้ Cloud Function เรียก OpenRouter และเก็บคีย์ใน `functions/.env` พร้อมจำกัดขอแผน AI ไม่เกิน 10 ครั้งต่อนักศึกษาต่อวัน (วันปฏิทิน Asia/Bangkok นับเฉพาะครั้งที่ได้แผนกลับมา ไม่นับครั้งที่ล้มเหลว/หมดเวลา ตรวจ stale ก่อนตรวจเพดาน) (ตอนนี้คีย์อยู่ในเบราว์เซอร์ เห็นได้จาก DevTools) | โค้ด: `web/shared/ai.js`, `web/shared/openrouter-config.js` (git ignore) | Backlog |
+| (งานเทคนิคของ NFR-09) | ย้ายคีย์ AI ไปไว้ฝั่งที่ผู้ใช้แตะไม่ได้ — ให้ Cloud Function เรียก OpenRouter และเก็บคีย์ใน Secret Manager (`OPENROUTER_API_KEY`) พร้อมจำกัดขอแผน AI ไม่เกิน 10 ครั้งต่อนักศึกษาต่อวัน (วันปฏิทิน Asia/Bangkok นับเฉพาะครั้งที่ได้แผนกลับมา ไม่นับครั้งที่ล้มเหลว/หมดเวลา ตรวจ stale ก่อนตรวจเพดาน) ทำเสร็จแล้ว 2026-12-16 (deploy แล้ว; ลบ `openrouter-config.example.js` และ `web/ai-test` แล้ว) | โค้ด: `functions/lib/ai-gateway.js` | Done |
 
 ## งานค้างที่ยังไม่แก้ (บันทึก 2026-12-15 ไม่มีรหัส FR/NFR)
 
