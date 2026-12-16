@@ -1,5 +1,8 @@
 # Detailed Design: ตรวจ ระบุเชิงลบ และอนุมัติ/ปฏิเสธข้อความ (ฟีเจอร์ 12)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> แทนที่ด้วย [[course-chat-ai-moderation|ฟีเจอร์ 38]] (AI ตรวจหลังส่ง) และ [[course-chat-reviewer-hide-restore|ฟีเจอร์ 40]] (ผู้ตรวจซ่อน/คืน ไม่มีขั้นอนุมัติ/ปฏิเสธ) ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#12. ตรวจ ระบุเชิงลบ และอนุมัติ/ปฏิเสธข้อความ|Feature List ข้อ 12]], [[../../user-journey#Journey: อาจารย์/Admin ตรวจและอนุมัติข้อความ|Journey ผู้ตรวจ]], [[../api-spec|API Spec]] OP-19, OP-20, OP-22, [[../db-spec#3.17 ReviewDecision (คำตัดสินที่ถูกบันทึกจริง)|DB Spec ReviewDecision]], [[../architecture#4.5 อาจารย์/Admin ตรวจและตัดสินข้อความ (รวมกรณีไม่ถือล็อกที่ใช้ได้)|Architecture 4.5]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|FR-12, FR-13, FR-14]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/review-and-decision|review-and-decision]]

@@ -1,5 +1,8 @@
 # Detailed Design: กันตรวจซ้ำระหว่างผู้ตรวจ (ฟีเจอร์ 14)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> ห้องแชทรายวิชาไม่มีล็อกกันตรวจซ้ำ ผู้ตรวจสองคนตัดสินพร้อมกันได้ (ทุกครั้งมีประวัติ) ดู [[course-chat-reviewer-hide-restore|ฟีเจอร์ 40]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#14. กันตรวจซ้ำระหว่างผู้ตรวจ|Feature List ข้อ 14]], [[../../user-journey#Journey: อาจารย์/Admin ตรวจและอนุมัติข้อความ|Journey ผู้ตรวจ]], [[../api-spec|API Spec]] OP-19, OP-20, OP-23, [[../db-spec#3.16 ReviewLock (ล็อกข้อความระหว่างตรวจ พร้อม lock token)|DB Spec ReviewLock]], [[../architecture#4.5 อาจารย์/Admin ตรวจและตัดสินข้อความ (รวมกรณีไม่ถือล็อกที่ใช้ได้)|Architecture 4.5]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|FR-18]], [[../../../01-requirements/01-spec/20261016-02-peer-chat-recipients-lock-resubmit|FR-21]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-24]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/duplicate-review-lock|duplicate-review-lock]]

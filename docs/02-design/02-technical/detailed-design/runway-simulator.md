@@ -1,5 +1,8 @@
 # Detailed Design: เลือกรายวิชาจากรายการกลางและจำลองเกรดที่ตั้งเป้า (Runway Simulator) (ฟีเจอร์ 28)
 
+> [!note] ปรับ 20261216
+> แถววิชา+เกรดในฟีเจอร์นี้เพิ่มได้ทางไฟล์ CSV ของนักศึกษาเองด้วย (OP-59 [[self-grade-csv-import|ฟีเจอร์ 33]]) ที่มาของข้อมูลคือ กรอกเอง เสมอ และเป็นข้อมูลของเจ้าของเท่านั้น (NFR-10 ดู [[data-privacy|ฟีเจอร์ 36]]) ห้องแชทรายวิชาขอได้เฉพาะรหัสวิชาที่เลือกผ่าน Runway Planner (OP-69 ไม่มีเกรด) ไม่อ่านเกรด
+
 ที่มา: [[../../feature-list#28. เลือกรายวิชาจากรายการกลางและจำลองเกรดที่ตั้งเป้า (Runway Simulator)|Feature List ข้อ 28]], [[../../user-journey#Journey: นักศึกษาเลือกวิชาจากรายการกลางและกรอกเกรด|Journey นักศึกษาเลือกวิชาจากรายการกลางและกรอกเกรด]], [[../../user-journey#Journey: นักศึกษาจำลองเกรดที่ตั้งเป้าและขอแผนการเรียนจาก AI|Journey นักศึกษาจำลองเกรดฯ]], [[../api-spec#7B. กลุ่ม G: รายวิชาที่นักศึกษาเลือก จำลองเกรด และแผนการเรียนจาก AI (Runway Simulator / Runway Coach)|API Spec กลุ่ม G]] (OP-46..OP-49) และ [[../api-spec#OP-54 ดูรายการวิชากลาง|OP-54]] (รายการสำหรับ dropdown), [[../db-spec#3.23 SelfReportedCourse (รายวิชาที่นักศึกษาเลือกจากรายการกลางพร้อมเกรด)|DB Spec SelfReportedCourse]], [[../db-spec#3.25 CourseCatalogItem (รายการวิชากลาง)|CourseCatalogItem]], [[../db-spec#3.22 ConfigChangeAudit (ประวัติการเปลี่ยนบัญชี บทบาท ความสัมพันธ์ และเกณฑ์ แบบเพิ่มอย่างเดียว)|ConfigChangeAudit]], [[../architecture#4.11 นักศึกษาเลือกรายวิชาจากรายการกลาง กรอกเกรด จำลองเกรดที่ตั้งเป้า และขอแผนจาก AI|Architecture 4.11]]
 FR/NFR: [[../../../01-requirements/01-spec/20261215-01-runway-simulator-and-coach|FR-32, FR-33]] (ต่อยอด FR-37, FR-31, NFR-01, NFR-07)
 Test case: [[../../../03-testing/01-test-plan/test-cases/runway-simulator-course-selection|runway-simulator-course-selection]] (ไฟล์ออกแบบนี้คงชื่อ `runway-simulator` ตามเดิม)

@@ -1,5 +1,8 @@
 # Detailed Design: การแสดงตัวตนผู้ส่งข้อความ (ฟีเจอร์ 17)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> NFR-06 ของแชทแบบอนุมัติถูกแทนที่สำหรับห้องแชทรายวิชาด้วย NFR-11 (ไม่ส่งรหัสผู้ส่งให้ Client ไม่ว่ากรณีใด ชื่อตามนโยบาย) ดู [[course-chat-security-audit|ฟีเจอร์ 41]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#17. การแสดงตัวตนผู้ส่งข้อความ|Feature List ข้อ 17]], [[../../user-journey#Journey: นักศึกษาผู้รับอ่านข้อความแนะนำ|Journey ผู้รับ]], [[../api-spec|API Spec]] OP-02, OP-18, [[../db-spec#3.5 SystemPolicy (นโยบายระบบที่ตั้งค่าได้)|DB Spec SystemPolicy]], [[../architecture#4.7 นักศึกษาผู้รับอ่านห้องรวม|Architecture 4.7]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|NFR-06]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/sender-identity-display|sender-identity-display]]

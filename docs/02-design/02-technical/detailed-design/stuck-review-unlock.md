@@ -1,5 +1,8 @@
 # Detailed Design: ปลดล็อกข้อความที่ผู้ตรวจค้าง (ฟีเจอร์ 20)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> ห้องแชทรายวิชาไม่มีล็อกจึงไม่มีล็อกค้าง ดู [[course-chat-reviewer-hide-restore|ฟีเจอร์ 40]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#20. ปลดล็อกข้อความที่ผู้ตรวจค้าง|Feature List ข้อ 20]], [[../../user-journey#Journey: อาจารย์/Admin ปลดล็อกข้อความที่ผู้ตรวจค้างด้วยมือ|Journey ปลดล็อกด้วยมือ]], [[../api-spec|API Spec]] OP-02, OP-23, OP-24, OP-25, [[../db-spec#3.16 ReviewLock (ล็อกข้อความระหว่างตรวจ พร้อม lock token)|DB Spec ReviewLock]], [[../architecture#4.6 ปลดล็อกข้อความที่ผู้ตรวจค้าง (อัตโนมัติและด้วยมือ)|Architecture 4.6]]
 FR/NFR: [[../../../01-requirements/01-spec/20261016-02-peer-chat-recipients-lock-resubmit|FR-21]], [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|NFR-05]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/stuck-review-unlock|stuck-review-unlock]]

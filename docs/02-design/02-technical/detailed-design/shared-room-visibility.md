@@ -1,5 +1,8 @@
 # Detailed Design: ห้องรวมแสดงข้อความที่อนุมัติแล้ว (ฟีเจอร์ 19)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> แทนที่ด้วย [[course-chat-send-and-prefilter|ฟีเจอร์ 37]] (หนึ่งห้องต่อวิชา ส่งแล้วเห็นทันที) ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#19. ห้องรวมแสดงข้อความที่อนุมัติแล้ว|Feature List ข้อ 19]], [[../../user-journey#Journey: นักศึกษาผู้รับอ่านข้อความแนะนำ|Journey ผู้รับ]], [[../../user-journey#Journey: นักศึกษาผู้ส่งข้อความแนะนำแนวทางการเรียน|Journey ผู้ส่ง]], [[../api-spec|API Spec]] OP-15, OP-18, [[../db-spec#3.15 ChatMessage (ข้อความในห้องรวม)|DB Spec ChatMessage]], [[../architecture#4.7 นักศึกษาผู้รับอ่านห้องรวม|Architecture 4.7]]
 FR/NFR: [[../../../01-requirements/01-spec/20261016-02-peer-chat-recipients-lock-resubmit|FR-20]], [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|NFR-04]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/shared-room-visibility|shared-room-visibility]]
