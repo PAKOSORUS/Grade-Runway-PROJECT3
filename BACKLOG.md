@@ -15,7 +15,8 @@
 
 ## หมวด 1: ความปลอดภัย (ทำก่อน)
 
-### 1.1 ย้ายคีย์ AI (OpenRouter) ไปฝั่ง server ที่ผู้ใช้แตะไม่ได้
+### 1.1 ย้ายคีย์ AI (OpenRouter) ไปฝั่ง server ที่ผู้ใช้แตะไม่ได้ — **เสร็จแล้ว 2026-12-16**
+- **สถานะ:** ทำแล้วและ deploy แล้ว การเรียก AI ทั้งหมด (Runway Coach และปุ่ม AI ของผู้ตรวจ) อยู่ที่ `functions/lib/ai-gateway.js` คีย์เก็บใน Secret Manager (`OPENROUTER_API_KEY`) `web/` ไม่มีคีย์และลบ `openrouter-config.example.js` กับ `web/ai-test/` แล้ว คีย์เดิมเคยอยู่ในเบราว์เซอร์ จึงควรเปลี่ยน (rotate) ถ้ายังไม่ได้เปลี่ยน ข้อความด้านล่างเป็นบันทึกปัญหาเดิม
 - **ปัญหา:** คีย์ OpenRouter อยู่ฝั่งเบราว์เซอร์ (`web/shared/openrouter-config.js` ที่ `web/shared/ai.js` นำเข้า) ผู้ใช้ที่เปิดหน้าตรวจเห็นคีย์ได้จาก DevTools อีกทั้ง backend แยกไม่ได้ว่าข้อความสรุป AI ที่ส่งมาบันทึกมาจาก AI จริง (ตรวจได้แค่รูปแบบและขนาด ดูคอมเมนต์ที่ `functions/lib/chat.js:319-320`)
 - **แนวทาง:** ให้ Cloud Function (callable) เรียก OpenRouter เอง อ่านคีย์จาก Secret Manager หรือ `functions/.env` เบราว์เซอร์ส่งแค่ `messageId` + `token` ของล็อก ไม่ส่งข้อความเอง เมื่อทำแล้วควรเปลี่ยน (rotate) คีย์เดิม เพราะเคยอยู่ในเบราว์เซอร์ (ข้อเสนอของผม ไม่ใช่ข้อกำหนดใน spec)
 - **ทำไมยังไม่ทำ:** ต้อง deploy Cloud Functions ก่อน (ดูข้อ 2.1) และการใช้ Secret Manager/ออกเน็ตจาก Functions ต้องแผน Blaze spec.md 8.3 ระบุว่าคงไว้เป็นข้อสังเกต ไม่อยู่ใน scope Module 2

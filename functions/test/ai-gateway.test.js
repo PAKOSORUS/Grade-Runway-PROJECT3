@@ -107,6 +107,16 @@ test("coach: the model input is built from the caller's own rows, never from the
   assert.match(calls[0].body.messages[0].content, /English/); // lang respected
 });
 
+test("coach: every request gets a warmer temperature and an emphasis picked by the Backend, never sent as data", async () => {
+  const a = [], b = [];
+  await gw.askRunwayCoach(db, S1, { expected: { [rowIds.open]: 3 }, lang: "en" }, mk(a), { now: NOW, random: () => 0 });
+  await gw.askRunwayCoach(db, S1, { expected: { [rowIds.open]: 3 }, lang: "en" }, mk(b), { now: NOW, random: () => 0.99 });
+  assert.equal(a[0].body.temperature, 0.9);
+  assert.notEqual(a[0].body.messages[0].content, b[0].body.messages[0].content);
+  assert.match(a[0].body.messages[0].content, /For this reply/);
+  assert.equal(a[0].body.messages[1].content, b[0].body.messages[1].content); // the data is identical
+});
+
 test("coach: the key goes only to the AI service, never into the reply", async () => {
   const calls = [];
   const r = await gw.askRunwayCoach(db, S1, { expected: {} }, mk(calls), { now: NOW });

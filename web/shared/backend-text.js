@@ -18,6 +18,15 @@ export const BACKEND_TEXT = [
   // errors.js
   ["ต้องเข้าสู่ระบบก่อน", "You must sign in first"],
   ["ไม่มีสิทธิ์ทำรายการนี้", "You do not have permission to do this"],
+  // channels.js
+  ["ต้องระบุ courseId", "courseId is required"],
+  ["ไม่พบห้องแชทของรายวิชานี้", "Chat room for this course not found"],
+  ["ห้องแชทของรายวิชานี้ปิดอยู่", "The chat room for this course is closed"],
+  ["ข้อความมีคำที่ไม่เหมาะสม กรุณาแก้ไขก่อนส่ง", "Your message contains inappropriate words. Please edit it before sending"],
+  ["ส่งข้อความเร็วเกินไป กรุณารอสักครู่", "You are sending messages too fast. Please wait a moment"],
+  ["รายงานข้อความของตัวเองไม่ได้", "You cannot report your own message"],
+  ["ข้อความนี้ไม่แสดงในห้องแล้ว", "This message is no longer shown in the room"],
+  ["action ต้องเป็น hide หรือ restore", "action must be hide or restore"],
   // accounts.js
   ["ต้องระบุบทบาทอย่างน้อยหนึ่งบทบาท", "At least one role is required"],
   ["บทบาทไม่ถูกต้อง", "Invalid role"],

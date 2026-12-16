@@ -1,6 +1,7 @@
 // Backend Service entry point. Each callable only wraps a handler from lib/ so
 // handlers can be tested against the Firestore emulator without HTTP.
 const { onCall } = require("firebase-functions/v2/https");
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { defineSecret } = require("firebase-functions/params");
 const { initializeApp } = require("firebase-admin/app");
@@ -18,6 +19,8 @@ const register = require("./lib/register");
 const courses = require("./lib/courses");
 const catalog = require("./lib/catalog");
 const aiGateway = require("./lib/ai-gateway");
+const channels = require("./lib/channels");
+const moderation = require("./lib/moderation");
 
 // Cost control: at most 5 instances per function.
 setGlobalOptions({ maxInstances: 5 });
@@ -60,6 +63,12 @@ exports.deleteMyCourse = wrap(courses.deleteMyCourse);
 exports.listCourseCatalog = wrap(catalog.listCourseCatalog);
 exports.saveCatalogCourse = wrap(catalog.saveCatalogCourse);
 exports.setCatalogCourseStatus = wrap(catalog.setCatalogCourseStatus);
+exports.listChannels = wrap(channels.listChannels);
+exports.sendChannelMessage = wrap(channels.sendChannelMessage);
+exports.listChannelMessages = wrap(channels.listChannelMessages);
+exports.reportChannelMessage = wrap(channels.reportChannelMessage);
+exports.listChannelModeration = wrap(channels.listChannelModeration);
+exports.reviewChannelMessage = wrap(channels.reviewChannelMessage);
 
 // AI Gateway: the only code that calls the AI service. .value() is read per call.
 const aiDeps = { fetch: (...args) => fetch(...args), apiKey: () => OPENROUTER_API_KEY.value() };
@@ -68,6 +77,14 @@ const wrapAi = (handler) =>
 exports.askRunwayCoach = wrapAi(aiGateway.askRunwayCoach);
 exports.analyzeNegative = wrapAi(aiGateway.analyzeNegative);
 exports.summarizeMessage = wrapAi(aiGateway.summarizeMessage);
+
+// Channel post-moderation: runs once for every new channel message (after it is already visible).
+// The Firestore trigger must live in the same region family as the Firestore database; if a deploy
+// complains about the location, set `region` here to the database's region.
+exports.moderateChannelMessage = onDocumentCreated(
+  { document: "channelMessages/{messageId}", secrets: [OPENROUTER_API_KEY], timeoutSeconds: 60, retry: false },
+  (event) => moderation.moderateChannelMessage(db, event.params.messageId, aiDeps)
+);
 
 exports.registerSelf = wrap(register.registerSelf);
 exports.getMyProfile = wrap(register.getMyProfile);

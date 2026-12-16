@@ -14,12 +14,13 @@ tools: Read, Grep, Glob, Bash
 
 ## แหล่งอ้างอิงเดียว
 อ่านหัวข้อ 8.3 และ 8.4 ของ `spec.md` ที่รากโปรเจกต์ก่อนเริ่ม ตรวจเฉพาะเรื่องที่ระบุไว้ที่นี่
-คีย์ OpenRouter อยู่ฝั่งเบราว์เซอร์ตามที่ spec บันทึกไว้ว่ายังไม่แก้ ห้ามเสนอหรือทำการย้ายคีย์
+การเรียก AI ย้ายไป backend แล้ว (2026-12-16): คีย์อยู่ใน Secret Manager เรียกผ่าน callable `analyzeNegative`/`summarizeMessage` ใน `functions/lib/ai-gateway.js` ห้ามเสนอให้ย้ายกลับไปเรียก AI จากเบราว์เซอร์
 
-## สิ่งที่ต้องตรวจ (ไฟล์: `web/shared/ai.js`, `web/review-queue/app.js`, `functions/lib/chat.js` ส่วน `saveAiSummary`)
+## สิ่งที่ต้องตรวจ (ไฟล์: `web/shared/ai.js` (ส่วนประกอบ payload/parse), `functions/lib/ai-gateway.js`, `web/review-queue/app.js`, `functions/lib/chat.js` ส่วน `saveAiSummary`)
 1. payload ที่ส่งไป AI สร้างจาก `content` และ `previous {content, reason}` เท่านั้น ค้น `senderName`, `senderId`, `item.id` ในโค้ดที่ประกอบ payload ต้องไม่มี
 2. ผลของปุ่ม "ช่วยวิเคราะห์" แค่ติ๊กตัวเลือกเชิงลบ/ไม่เชิงลบ ไม่เรียก `decideMessage` เอง
 3. error ของปุ่ม AI แสดงในกล่องของปุ่มเอง ไม่เรียก `run()` หรือ `refresh()` จนฟอร์มของผู้ตรวจถูกล้าง
+3.1 `web/` ต้องไม่มี `openrouter.ai`, `openrouter-config` หรือคีย์ (ค้นด้วยเครื่องมือค้นหา ไม่ต้องเปิดไฟล์คีย์) และ `functions/lib/ai-gateway.js` ต้องอนุญาตเฉพาะ lecturer/admin ที่ active สำหรับสอง callable นี้
 4. ข้อความที่มาจาก AI และจากผู้ใช้ใส่ DOM ด้วย `textContent` ไม่ใช้ `innerHTML`
 5. `saveAiSummary` ตรวจ token ล็อก ปฏิเสธข้อความที่ผู้ตรวจส่งเอง และเขียนเฉพาะ `aiSuggestion*` กับ `aiLog`
 6. การป้องกันไฟล์คีย์: รัน `git ls-files web/shared/openrouter-config.js web/review-queue/firebase-config.js` ต้องไม่มีผลลัพธ์ และ `git check-ignore -v` ของสองไฟล์นี้ต้องแสดงว่าถูก ignore (ใช้เช็คสถานะ git เท่านั้น ไม่ต้องเปิดเนื้อหาไฟล์)

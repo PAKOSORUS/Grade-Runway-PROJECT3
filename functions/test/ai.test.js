@@ -129,13 +129,46 @@ test("parseCoachPlan accepts the expected shape, fenced or not, and clips long f
   assert.equal(parseCoachPlan(JSON.stringify(withoutNote), names).note, "");
   const long = {
     summary: "ก".repeat(900),
-    priorities: Array.from({ length: 9 }, () => ({ course: "Databases", advice: "ข".repeat(900) })),
+    priorities: Array.from({ length: 9 }, (_, i) => ({ course: `Course ${i}`, advice: "ข".repeat(900) })),
     weeklyHabits: Array(9).fill("ค".repeat(900)),
     note: "ง".repeat(900),
   };
-  const p = parseCoachPlan(JSON.stringify(long), names);
-  assert.deepEqual([p.summary.length, p.priorities.length, p.priorities[0].advice.length], [400, 5, 300]);
+  const p = parseCoachPlan(JSON.stringify(long));
+  assert.deepEqual([p.summary.length, p.priorities.length, p.priorities[0].advice.length], [700, 5, 300]);
   assert.deepEqual([p.weeklyHabits.length, p.weeklyHabits[0].length, p.note.length], [5, 200, 300]);
+});
+
+test("parseCoachPlan keeps well-formed why/steps/hoursPerWeek/watchOut and ignores badly typed ones", async () => {
+  const { parseCoachPlan } = await load();
+  const names = ["Databases", "Statistics"];
+  const rich = {
+    ...PLAN,
+    priorities: [
+      { course: "Databases", advice: "ทำโจทย์ SQL", why: "หน่วยกิตสูง", steps: ["ก", "", 5, "ข"], hoursPerWeek: 4.3 },
+      { course: "Statistics", advice: "ทวนสูตร", why: 7, steps: "x", hoursPerWeek: "many" },
+    ],
+    watchOut: ["อย่าเลื่อนอ่าน", "", 3],
+  };
+  const p = parseCoachPlan(JSON.stringify(rich), names);
+  assert.deepEqual(p.priorities[0], { course: "Databases", advice: "ทำโจทย์ SQL", why: "หน่วยกิตสูง", steps: ["ก", "ข"], hoursPerWeek: 4.5 });
+  assert.deepEqual(p.priorities[1], { course: "Statistics", advice: "ทวนสูตร" });
+  assert.deepEqual(p.watchOut, ["อย่าเลื่อนอ่าน"]);
+  assert.equal("watchOut" in parseCoachPlan(JSON.stringify(PLAN), names), false);
+  const long = { ...PLAN, summary: "ก".repeat(900), priorities: [{ course: "Databases", advice: "a", why: "ข".repeat(900), steps: Array(9).fill("ค".repeat(900)), hoursPerWeek: 99 }] };
+  const q = parseCoachPlan(JSON.stringify(long), names);
+  assert.deepEqual([q.summary.length, q.priorities[0].why.length, q.priorities[0].steps.length, q.priorities[0].steps[0].length], [700, 500, 5, 220]);
+  assert.equal("hoursPerWeek" in q.priorities[0], false);
+});
+
+test("coachAngleLine picks a different emphasis per index, in either language, and tolerates a bad index", async () => {
+  const { coachAngleLine, COACH_ANGLE_COUNT } = await load();
+  const th = new Set(), en = new Set();
+  for (let i = 0; i < COACH_ANGLE_COUNT; i++) { th.add(coachAngleLine(i, "th")); en.add(coachAngleLine(i, "en")); }
+  assert.equal(th.size, COACH_ANGLE_COUNT);
+  assert.equal(en.size, COACH_ANGLE_COUNT);
+  assert.match(coachAngleLine(0, "en"), /^For this reply/);
+  assert.equal(coachAngleLine(-1, "th"), coachAngleLine(0, "th"));
+  assert.equal(coachAngleLine(undefined, "th"), coachAngleLine(0, "th"));
 });
 
 test("parseCoachPlan drops courses the student does not have, and is null when none is left", async () => {
