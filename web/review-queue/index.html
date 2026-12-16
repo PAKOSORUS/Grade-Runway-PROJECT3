@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="rq.title">Grade Runway — Review queue</title>
+  <title data-i18n="rq.title">Grade Runway — Course chat moderation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
@@ -127,19 +127,11 @@
   </header>
   <nav id="nav" hidden></nav>
   <main>
-    <h1 data-i18n="rq.h1">Messages awaiting approval</h1>
-    <p class="note">
-      <span data-i18n="rq.intro1">Lock a message to review it, mark it negative or not negative, then approve or reject (a rejection needs a reason). Every action goes through the Backend and is logged.</span><br>
-      <span data-i18n="rq.intro2">Sign in with an account that has the lecturer or admin role.</span>
-    </p>
-    <p id="mode" data-i18n="common.mode" hidden>Emulator mode: test data and accounts on this machine only, not connected to the real project</p>
-    <div class="card flush">
-      <div id="message" class="info" role="status" data-i18n="common.loading">Loading…</div>
-      <div id="list"></div>
-    </div>
-
-    <h2 id="h-cm" class="section-title" data-i18n="cm.title">Course chat moderation</h2>
+    <h1 data-i18n="cm.title">Course chat moderation</h1>
     <p class="note" data-i18n="cm.intro">Messages the AI flagged or students reported. Hide or restore them; every decision is logged.</p>
+    <p class="note" data-i18n="rq.intro2">Sign in with an account that has the lecturer or admin role.</p>
+    <p id="mode" data-i18n="common.mode" hidden>Emulator mode: test data and accounts on this machine only, not connected to the real project</p>
+    <div id="message" class="info" role="status" data-i18n="common.loading">Loading…</div>
     <div class="card flush">
       <div id="cmMessage" class="info" role="status" data-i18n="common.loading">Loading…</div>
       <div id="cmList"></div>

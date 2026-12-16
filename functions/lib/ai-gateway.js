@@ -4,8 +4,6 @@
 // Handlers take (db, auth, data, deps) with deps = { fetch, apiKey: () => string, model }
 // so tests inject a fake; nothing here reads the environment.
 //   askRunwayCoach   student        FR-34  data built here from the caller's own rows, 10 usable plans/day
-//   analyzeNegative  lecturer/admin FR-17  message text only
-//   summarizeMessage lecturer/admin FR-17  message text (+ rejected original and reason) only
 //   generateQuiz     student        FR-50  course name + pasted text only, 5 usable quizzes and 15 calls/day
 const { HttpsError } = require("firebase-functions/v2/https");
 const { requireRole } = require("./access");
@@ -18,10 +16,9 @@ const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "google/gemini-2.5-flash-lite"; // not a secret
 const COACH_DAILY_CAP = 10;
 const COACH_TEMPERATURE = 0.9;
-const MAX_CONTENT = 2000;
 const QUIZ_OK_CAP = 5; // usable quizzes per student per day
 const QUIZ_CALL_CAP = 15; // AI calls per student per day, whatever the outcome
-const TIMEOUTS = { negative: 15000, summary: 25000, coach: 40000, quiz: 45000 };
+const TIMEOUTS = { coach: 40000, quiz: 45000 };
 
 async function callModel(messages, deps, timeoutMs, temperature = 0) {
   const key = deps.apiKey();
@@ -47,59 +44,6 @@ async function callModel(messages, deps, timeoutMs, temperature = 0) {
 }
 
 const langOf = (data) => (data && data.lang === "en" ? "en" : "th");
-const REVIEWERS = ["lecturer", "admin"];
-
-function cleanText(v, emptyMsg) {
-  if (typeof v !== "string" || !v.trim()) throw invalid(emptyMsg);
-  if (v.length > MAX_CONTENT) throw invalid(`ข้อความยาวเกิน ${MAX_CONTENT} ตัวอักษร`);
-  return v;
-}
-
-// Callable: { content, lang } -> { negative: true | false | null }
-async function analyzeNegative(db, auth, data, deps) {
-  await requireRole(db, auth, REVIEWERS);
-  const content = cleanText(data?.content, "ไม่มีเนื้อหาข้อความให้วิเคราะห์");
-  const ai = await load("ai");
-  const text = await callModel(
-    [
-      { role: "system", content: ai.promptFor(ai.NEGATIVE_PROMPT, ai.NEGATIVE_PROMPT_EN, langOf(data)) },
-      { role: "user", content },
-    ],
-    deps,
-    TIMEOUTS.negative
-  );
-  return { negative: ai.parseNegative(text) };
-}
-
-// Callable: { content, previous?: { content, reason }, lang }
-//   -> { summary | null, input, output, model }. input is exactly what was sent; the page
-// passes input/output/model on to saveAiSummary (lib/chat.js) unchanged.
-async function summarizeMessage(db, auth, data, deps) {
-  await requireRole(db, auth, REVIEWERS);
-  const content = cleanText(data?.content, "ไม่มีเนื้อหาข้อความให้สรุป");
-  const ai = await load("ai");
-  const input = ai.buildSummaryInput(content, data?.previous);
-  if ("previous" in input) {
-    if (input.previous.content.length > MAX_CONTENT || input.previous.reason.length > MAX_CONTENT) {
-      throw invalid(`ข้อความยาวเกิน ${MAX_CONTENT} ตัวอักษร`);
-    }
-  }
-  const text = await callModel(
-    [
-      { role: "system", content: ai.promptFor(ai.SUMMARY_PROMPT, ai.SUMMARY_PROMPT_EN, langOf(data)) },
-      { role: "user", content: JSON.stringify(input) },
-    ],
-    deps,
-    TIMEOUTS.summary
-  );
-  return {
-    summary: ai.parseSummary(text, "previous" in input),
-    input,
-    output: typeof text === "string" ? text : "",
-    model: deps.model ?? MODEL,
-  };
-}
-
 // Calendar day in Asia/Bangkok, YYYY-MM-DD.
 const bangkokDay = (date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
@@ -249,4 +193,4 @@ async function generateQuiz(db, auth, data, deps, { now = new Date(), random = M
 }
 
 // callModel is shared with lib/moderation.js (channel moderation) so there is still one place that calls the AI.
-module.exports = { askRunwayCoach, analyzeNegative, summarizeMessage, generateQuiz, callModel, COACH_DAILY_CAP, QUIZ_OK_CAP, QUIZ_CALL_CAP, MODEL };
+module.exports = { askRunwayCoach, generateQuiz, callModel, COACH_DAILY_CAP, QUIZ_OK_CAP, QUIZ_CALL_CAP, MODEL };

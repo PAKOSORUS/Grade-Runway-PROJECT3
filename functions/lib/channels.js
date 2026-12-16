@@ -4,7 +4,6 @@
 //   2. after storing: the AI check in lib/moderation.js (Firestore trigger in index.js)
 //   3. the report button: REPORTS_TO_HIDE different students hide a message at once
 //   4. lecturers/admins review everything flagged or reported (needsReview) and hide or restore it
-// The older approval flow (lib/chat.js, chatMessages, review queue) is untouched and independent.
 //
 // Data (collection channelMessages; no client can read or write it, everything goes through here):
 //   courseId (courseCatalog id), senderId, senderName, content, status (visible|hidden), sentAt,
@@ -12,7 +11,7 @@
 //   channelMessages/{id}/reports/{reporterUid}: one document per reporter (so nobody counts twice)
 //   chatRate/{uid}: { windowStart (ms), count }
 // Nothing returned to a student ever carries a sender id; the sender name only when the policy
-// systemPolicy/current.showSenderName is true (same switch as the approved-message room).
+// systemPolicy/current.showSenderName is true.
 const { HttpsError } = require("firebase-functions/v2/https");
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { requireRole } = require("./access");

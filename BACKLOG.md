@@ -1,10 +1,12 @@
 # BACKLOG: งานที่ยังไม่เสร็จ ส่งต่อ Module 3
 
 สิ่งที่ Module 2 (แชทแนะนำที่ผ่านการตรวจ + ระบบบัญชี/ล็อกอิน) ยังไม่ได้ทำ จัดเป็น 4 หมวด แต่ละข้อบอก ปัญหา · ทำไมยังไม่ทำ · ความสำคัญ (สูง/กลาง/ต่ำ) · อ้างอิง
-ที่มาของข้อมูล: [spec.md](spec.md) (ขอบเขตและหัวข้อ 8), [test-results.md](test-results.md) (ผลทดสอบ), `docs/02-design/feature-list.md`, `docs/01-requirements/backlog.md` และ `docs/01-requirements/03-task/*` เทียบกับโค้ดจริง
+ที่มาของข้อมูล: [spec.md](docs/00-archived/20261217-01-module2-approval-chat-code-spec.md) (ขอบเขตและหัวข้อ 8), [test-results.md](docs/00-archived/20261217-02-module2-approval-chat-test-results.md) (ผลทดสอบ), `docs/02-design/feature-list.md`, `docs/01-requirements/backlog.md` และ `docs/01-requirements/03-task/*` เทียบกับโค้ดจริง
 ไฟล์นี้ไม่มีคีย์ รหัสผ่าน หรือค่าใดจากไฟล์คีย์ (ไฟล์คีย์ถูกอ้างถึงเฉพาะชื่อไฟล์)
 
 > `docs/01-requirements/backlog.md` เป็นแหล่งรหัส FR/NFR หลัก ไฟล์นี้เป็นรายการงานค้างของ Module 2 ที่ส่งต่อ ข้อใดที่ยังไม่มีรหัส FR/NFR ถ้าจะทำจริงควรผ่าน `/capture-requirement` ก่อน
+
+> **หมายเหตุ 2026-12-17:** แชทแบบอนุมัติก่อนแสดง (`lib/chat.js`, `chatMessages`, คิวตรวจ, `releaseExpiredLocks`, `saveAiSummary`) ถูกลบโค้ดแล้วใน branch `remove-old-review-chat` ข้อในไฟล์นี้ที่อ้างถึงสิ่งเหล่านั้น (1.1, 1.2, 3.1 ส่วนส่งข้อความ, 3.6, 3.7, 4.3–4.8 และบางข้อใน 3.8) เลิกใช้แล้ว ส่วนที่เหลือ (ตัวเชื่อมซิงก์ อีเมล นำเข้าบัญชี ฯลฯ) ยังเป็นงานค้าง spec และผลทดสอบเดิมย้ายไป `docs/00-archived/`
 
 ## ข้อที่ตรวจพบว่าไม่ตรงกับที่เข้าใจไว้ก่อนเขียน
 
@@ -39,7 +41,7 @@
 - **ทำไมยังไม่ทำ:** โปรเจกต์อยู่แผน Spark ซึ่ง deploy Cloud Functions ไม่ได้ ต้องอัปเกรดเป็น Blaze (มีค่าใช้จ่ายตามการใช้งาน ต้องให้เจ้าของโปรเจกต์ตัดสินใจ)
 - **ความสำคัญ:** **สูง** (งานในหมวด 1.1 และ 3 หลายข้อรอข้อนี้)
 - **เมื่อ deploy แล้วต้องทำ:** (ก) รันเทสต์ข้อ 1-3 กับเว็บจริงซ้ำ โดยใช้บัญชีและข้อมูลทดสอบเท่านั้น (ห้ามใส่ข้อมูลจริงของคนอื่นจนกว่าจะจบสัปดาห์ที่ 8 ตาม `ACL.md`) (ข) ตั้ง `firebase-config.js` ให้ตรงโปรเจกต์ (ค) ตรวจ composite index `senderId + sentAt` ที่ `technology-stack.md` ระบุว่า "ยังไม่ได้ทดสอบกับ Firestore จริง"
-- **อ้างอิง:** [test-results.md](test-results.md) หัวข้อ 4 ข้อจำกัด · [spec.md](spec.md) หัวข้อ 8.4 · `CLAUDE.md` สถานะโปรเจกต์
+- **อ้างอิง:** [test-results.md](docs/00-archived/20261217-02-module2-approval-chat-test-results.md) หัวข้อ 4 ข้อจำกัด · [spec.md](docs/00-archived/20261217-01-module2-approval-chat-code-spec.md) หัวข้อ 8.4 · `CLAUDE.md` สถานะโปรเจกต์
 
 ---
 
@@ -75,7 +77,7 @@
 ### 3.6 scheduler เรียก `releaseExpiredLocks` (FR-21 **กลาง**)
 - **ปัญหา:** `releaseExpiredLocks` (`functions/lib/chat.js:404-419`) ไม่มีตัวตั้งเวลาเรียก ผลต่อผู้ใช้ไม่เห็นต่างเพราะคิว การล็อก และการตัดสินถือว่าล็อกหมดอายุคือว่างอยู่แล้ว แต่ audit `unlock_expired` ยังไม่เกิด ล็อกที่หมดอายุยังค้างเป็นเอกสารใน `reviewLocks`
 - **ทำไมยังไม่ทำ:** ต้องมีกลไกตั้งเวลา (ข้อ 2.1 และ 3.5)
-- **อ้างอิง:** FR-21 · T-3-10, T-5-03 · [spec.md](spec.md) หัวข้อ 8.4
+- **อ้างอิง:** FR-21 · T-3-10, T-5-03 · [spec.md](docs/00-archived/20261217-01-module2-approval-chat-code-spec.md) หัวข้อ 8.4
 
 ### 3.7 หน้า/operation อ่าน `notifications` ของแชท (**กลาง**)
 - **ปัญหา:** `decideMessage` เขียน `message_rejected` (ถึงผู้ส่ง) และ `decision_rejected` (ถึงผู้ตรวจที่ตัดสินโดยไม่ถือล็อกที่ใช้ได้) ลง `notifications` (`functions/lib/chat.js:46-55, 265-266, 288-290`) แต่ไม่มี callable อ่านสองประเภทนี้ (callable ที่อ่าน `notifications` กรองเฉพาะ `type == "risk"` ใน `functions/lib/situation.js`) นักศึกษาเห็นเหตุผลที่ถูกปฏิเสธผ่าน `listMyMessages` แทน ส่วนผู้ตรวจเห็นแค่ error ตอนกด
@@ -113,10 +115,10 @@
 |---|---|---|---|
 | 4.1 | หน้าตรวจขึ้น "บันทึกสรุปแล้ว" แม้ AI ตอบผิดรูปแบบ (`summary = null`) ทั้งที่ backend ไม่ได้เขียน `aiSuggestion` (บันทึกแค่ `aiLog`) ผู้ตรวจอาจเข้าใจว่ามีสรุปบันทึกไว้ | พบโดย `ai-button-checker` นอก scope งาน 8.2 ไม่ได้แก้โค้ดหน้าตรวจ | `web/review-queue/app.js:216-219` |
 | 4.2 | สรุป AI ที่ยังไม่บันทึกหายเมื่อรายการรีเฟรช เพราะฟอร์มตัดสินถูกสร้างใหม่ทุกครั้งที่ `refresh()` | เป็นพฤติกรรมเดิมของหน้าตรวจ ไม่กระทบความปลอดภัย | `web/review-queue/app.js` (`decisionForm`, `render`, `refresh`) |
-| 4.3 | คอมเมนต์หัวไฟล์ระบุช่อง `criteriaId` บน `chatMessages` แต่ไม่มีโค้ดเขียนช่องนี้ | ห้ามแก้ backend ใน Module 2 และเป็นแค่คอมเมนต์ | `functions/lib/chat.js:7` · [spec.md](spec.md) หัวข้อ 8.3 |
-| 4.4 | `seed-emulator.js` ไม่ล้าง `reviewLocks` ทำให้การรัน `3-review-decision` ซ้ำบน emulator เดิมล้ม (ปุ่มล็อกไม่ขึ้น) ต้องรีสตาร์ต emulator ก่อนรันทุกครั้ง | สาเหตุนี้ผู้ทดสอบอนุมานจากการวิเคราะห์ ยังไม่ได้ยืนยันโดยเปิดดูข้อมูล `reviewLocks` ตรง ๆ ตอนนี้บันทึกวิธีหลบไว้ใน test-results.md แล้ว | `functions/scripts/seed-emulator.js` · [test-results.md](test-results.md) |
+| 4.3 | คอมเมนต์หัวไฟล์ระบุช่อง `criteriaId` บน `chatMessages` แต่ไม่มีโค้ดเขียนช่องนี้ | ห้ามแก้ backend ใน Module 2 และเป็นแค่คอมเมนต์ | `functions/lib/chat.js:7` · [spec.md](docs/00-archived/20261217-01-module2-approval-chat-code-spec.md) หัวข้อ 8.3 |
+| 4.4 | `seed-emulator.js` ไม่ล้าง `reviewLocks` ทำให้การรัน `3-review-decision` ซ้ำบน emulator เดิมล้ม (ปุ่มล็อกไม่ขึ้น) ต้องรีสตาร์ต emulator ก่อนรันทุกครั้ง | สาเหตุนี้ผู้ทดสอบอนุมานจากการวิเคราะห์ ยังไม่ได้ยืนยันโดยเปิดดูข้อมูล `reviewLocks` ตรง ๆ ตอนนี้บันทึกวิธีหลบไว้ใน test-results.md แล้ว | `functions/scripts/seed-emulator.js` · [test-results.md](docs/00-archived/20261217-02-module2-approval-chat-test-results.md) |
 | 4.5 | ค่า 2000 ตัวอักษรเขียนซ้ำเป็นตัวเลขตายตัวในหน้าเว็บและ backend ถ้าเปลี่ยนค่าต้องแก้หลายที่ | ไม่ทำให้พัง ทั้งสองฝั่งตรงกันตอนนี้ (หน้าเว็บตรวจหลัง trim แต่ `maxLength` กันข้อความดิบไว้แล้ว) | `functions/lib/chat.js:25, 38` · `web/dashboard/app.js` (`resubmitControl`) · `web/dashboard/index.html` (`#msgText`) |
-| 4.6 | เทสต์ข้อ 1-3 รันได้แค่บน emulator และ 5b ต้องรันนอก Claude Code เพราะตัวแปรแวดล้อม `FIREBASE_API_KEY` ไม่ส่งถึงเซสชัน | ข้อ 1-3 ติดข้อ 2.1 ส่วน 5b ผู้ใช้รันเองได้ (รัน 17:07:38 ผ่าน 2/2) | [test-results.md](test-results.md) หัวข้อ 3, 4 |
+| 4.6 | เทสต์ข้อ 1-3 รันได้แค่บน emulator และ 5b ต้องรันนอก Claude Code เพราะตัวแปรแวดล้อม `FIREBASE_API_KEY` ไม่ส่งถึงเซสชัน | ข้อ 1-3 ติดข้อ 2.1 ส่วน 5b ผู้ใช้รันเองได้ (รัน 17:07:38 ผ่าน 2/2) | [test-results.md](docs/00-archived/20261217-02-module2-approval-chat-test-results.md) หัวข้อ 3, 4 |
 | 4.7 | ข้อความ "ส่งใหม่แล้ว กำลังรอการอนุมัติ" จำใน memory ของหน้า หายเมื่อรีเฟรชหน้า | เป็นการเลือกออกแบบเพื่อแก้ปัญหา DOM ถูกสร้างใหม่ ไม่มีข้อมูลฝั่ง backend ให้ใช้แทน | `web/dashboard/app.js` (`resubmittedIds`, `renderMyMessages`) |
 | 4.8 | หน้าซ่อนปุ่ม "ส่งใหม่" โดยดูเฉพาะข้อความลูกในรายการที่โหลดมา (ไม่เกิน 50 รายการ) ถ้าข้อความลูกอยู่นอกรายการที่โหลด ปุ่มจะยังขึ้น แล้ว backend ปฏิเสธ (`failed-precondition`) | spec 8.2 อนุญาตให้การซ่อนเป็นเพียงความสะดวก การตัดสินจริงอยู่ที่ backend ซึ่งบังคับกติกาถูกต้อง | `web/dashboard/app.js` (`renderMyMessages`) · `functions/lib/chat.js:107-110` |
 | 4.9 | เทสต์ "advisor ส่วนแชทซ่อน" เดิมอ่อน (ผ่านก่อนหน้าโหลดเสร็จ) ตอนนี้แก้ให้รอหน้าโหลดก่อนเช็คแล้ว | แก้แล้วในรอบเทสต์ ไม่ใช่งานค้าง จดไว้เพื่อให้ Module 3 รู้ว่ารอบแรกของเทสต์ในไฟล์ 1 และ 3 เคยล้มเพราะ timeout 5 วินาทีสั้นไปตอน cold start ของ function (แก้เป็น 20 วินาที) | `tests/e2e/1-auth-guard.spec.js`, `tests/e2e/3-review-decision.spec.js` |

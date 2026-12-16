@@ -1,4 +1,4 @@
-// AI Gateway (FR-17, FR-34, NFR-09). Runs against the Firestore emulator: npm test.
+// AI Gateway (FR-34, FR-50, NFR-09). Runs against the Firestore emulator: npm test.
 // OpenRouter is always faked here; nothing calls the real service. The key must never leave
 // the Backend and the model must only see what the Backend itself built.
 const test = require("node:test");
@@ -175,61 +175,9 @@ test("coach: an unusable reply gives plan null and is not counted; a missing key
   assert.equal(await code(gw.askRunwayCoach(db, S1, {}, { fetch: async () => reply(JSON.stringify(PLAN)), apiKey: () => "" }, { now: NOW })), "unavailable");
 });
 
-// ---- Reviewer AI (FR-17) ----
-
-test("reviewer AI: lecturer/admin that are active only", async () => {
-  const calls = [];
-  const deps = mk(calls, '{"negative": true}');
-  for (const fn of [gw.analyzeNegative, gw.summarizeMessage]) {
-    assert.equal(await code(fn(db, null, { content: "hi" }, deps)), "unauthenticated");
-    for (const who of [S1, { uid: "adv-1" }, { uid: "off-1" }, { uid: "ghost" }]) {
-      assert.equal(await code(fn(db, who, { content: "hi" }, deps)), "permission-denied", `${fn.name} ${who.uid}`);
-    }
-  }
-  assert.equal(calls.length, 0);
-  assert.equal(await code(gw.analyzeNegative(db, LEC, { content: "hi" }, deps)), null);
-  assert.equal(await code(gw.analyzeNegative(db, { uid: "adm-1" }, { content: "hi" }, deps)), null);
-});
-
-test("analyzeNegative: sends only the message text and returns true / false / null", async () => {
-  const calls = [];
-  const r = await gw.analyzeNegative(db, LEC, { content: "You will fail", lang: "en", senderId: "stu-1", senderName: "Name stu-1" }, mk(calls, '{"negative": true}'));
-  assert.deepEqual(r, { negative: true });
-  assert.deepEqual(calls[0].body.messages[1], { role: "user", content: "You will fail" });
-  assert.equal(/stu-1|Name/.test(JSON.stringify(calls[0].body)), false);
-  assert.deepEqual(await gw.analyzeNegative(db, LEC, { content: "x" }, mk([], "maybe")), { negative: null });
-  assert.equal(await code(gw.analyzeNegative(db, LEC, { content: "  " }, mk([]))), "invalid-argument");
-  assert.equal(await code(gw.analyzeNegative(db, LEC, { content: "x".repeat(2001) }, mk([]))), "invalid-argument");
-});
-
-test("summarizeMessage: sends content (+ previous content and reason) only, returns what was sent", async () => {
-  const calls = [];
-  const SUM = { topic: "Study tips", cautions: ["none"], addressedPreviousReason: true };
-  const deps = mk(calls, JSON.stringify(SUM));
-  const r = await gw.summarizeMessage(
-    db, LEC,
-    { content: "new text", previous: { content: "old text", reason: "rude", senderId: "stu-1", senderName: "Name" }, senderName: "Name stu-1", lang: "th" },
-    deps
-  );
-  assert.deepEqual(r.summary, SUM);
-  assert.deepEqual(r.input, { content: "new text", previous: { content: "old text", reason: "rude" } });
-  assert.equal(r.output, JSON.stringify(SUM));
-  assert.equal(r.model, gw.MODEL);
-  assert.deepEqual(JSON.parse(calls[0].body.messages[1].content), r.input);
-  assert.equal(JSON.stringify(calls[0].body).includes("Name"), false);
-  assert.equal(JSON.stringify(r).includes(KEY), false);
-
-  const calls2 = [];
-  const r2 = await gw.summarizeMessage(db, LEC, { content: "plain" }, mk(calls2, JSON.stringify({ ...SUM, addressedPreviousReason: null })));
-  assert.deepEqual(r2.input, { content: "plain" });
-  assert.equal(r2.summary.addressedPreviousReason, null);
-  assert.equal((await gw.summarizeMessage(db, LEC, { content: "plain" }, mk([], "not json"))).summary, null);
-  assert.equal(await code(gw.summarizeMessage(db, LEC, { content: "" }, mk([]))), "invalid-argument");
-});
-
 test("AI service failures are unavailable and do not leak the key", async () => {
   const boom = { fetch: async () => { throw new Error(`boom ${KEY}`); }, apiKey: () => KEY };
-  const err = await gw.analyzeNegative(db, LEC, { content: "x" }, boom).catch((e) => e);
+  const err = await gw.askRunwayCoach(db, S1, {}, boom, { now: NOW }).catch((e) => e);
   assert.equal(err.code, "unavailable");
   assert.equal(String(err.message).includes(KEY), false);
 });
@@ -242,7 +190,7 @@ test("index.js binds the secret only to the AI callables, caps instances, and ne
   assert.match(index, /setGlobalOptions\(\{\s*maxInstances:\s*5\s*\}\)/);
   assert.match(index, /secrets:\s*\[OPENROUTER_API_KEY\]/);
   assert.equal((index.match(/^[^\/\n]*secrets:/gm) || []).length, 1); // only inside wrapAi
-  for (const name of ["askRunwayCoach", "analyzeNegative", "summarizeMessage", "generateQuiz"]) {
+  for (const name of ["askRunwayCoach", "generateQuiz"]) {
     assert.match(index, new RegExp(`exports\\.${name}\\s*=\\s*wrapAi\\(\\s*aiGateway\\.${name}\\s*\\)`));
   }
   assert.equal(/process\.env/.test(index), false);
@@ -429,5 +377,5 @@ test("quiz: the correct answer is not always where the model put it, and no reco
   }
   assert.ok(seen.size > 1);
   assert.deepEqual((await db.collection("aiUsage").get()).docs.map((d) => Object.keys(d.data()).sort().join()), ["quizCalls,quizCount,quizDay"]);
-  for (const c of ["chatMessages", "channelMessages", "auditEvents"]) assert.equal((await db.collection(c).get()).size, 0, c);
+  for (const c of ["channelMessages", "auditEvents"]) assert.equal((await db.collection(c).get()).size, 0, c);
 });

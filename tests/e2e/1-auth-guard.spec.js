@@ -2,10 +2,17 @@ const { test, expect } = require("@playwright/test");
 const { login, ACCOUNTS } = require("./helpers");
 
 test.describe("1. login, role redirect, page guard (spec 3, 7)", () => {
+  // The pages default to English; these assertions read the Thai text.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("gr.lang", "th"));
+  });
+
   test("login page shows both forms in emulator mode", async ({ page }) => {
     await page.goto("/login/#emulator");
     await expect(page.locator("#mode")).toBeVisible();
     await expect(page.locator("#loginForm")).toBeVisible();
+    // the register form sits on its own tab
+    await page.locator(".pill-tabs button").nth(1).click();
     await expect(page.locator("#signupForm")).toBeVisible();
   });
 
@@ -26,29 +33,27 @@ test.describe("1. login, role redirect, page guard (spec 3, 7)", () => {
     }
   });
 
-  test("student lands on /dashboard/ and sees the chat section", async ({ page }) => {
+  test("student lands on /dashboard/ ", async ({ page }) => {
     await login(page, "student1", "/dashboard/");
-    await expect(page.locator("#chatApp")).toBeVisible();
     await expect(page.locator("#whoText")).toContainText(ACCOUNTS.student1);
   });
 
   test("lecturer lands on /review-queue/", async ({ page }) => {
     await login(page, "reviewer1", "/review-queue/");
-    await expect(page.locator("h1")).toContainText("ตรวจข้อความรออนุมัติ");
+    await expect(page.locator("h1")).toContainText("ตรวจห้องแชทรายวิชา");
   });
 
   test("admin lands on /admin/", async ({ page }) => {
     await login(page, "reviewer2", "/admin/");
   });
 
-  test("advisor lands on /dashboard/ but the chat section stays hidden", async ({ page }) => {
+  test("advisor lands on /dashboard/ ", async ({ page }) => {
     await login(page, "advisor1", "/dashboard/");
     await expect(page.locator("#who")).toBeVisible();
     // wait until the page has loaded the advisor's data (#app is shown after listMyLearners succeeds),
     // so the hidden check below cannot pass just because loading has not finished yet
     await expect(page.locator("#app")).toBeVisible({ timeout: 20000 });
     await expect(page.locator("#view")).toBeVisible({ timeout: 20000 });
-    await expect(page.locator("#chatApp")).toBeHidden();
   });
 
   test("account with no roles gets the no-role message and stays", async ({ page }) => {

@@ -1,14 +1,14 @@
 // System policy (OP-02, OP-43; T-3-15, NFR-06, NFR-07): one document
 // systemPolicy/current. Admin sets only the fields they send; a change is
 // written together with its audit record, and nothing is written when no value
-// actually changes. chat.js reads lockDurationMinutes and showSenderName.
+// actually changes. channels.js reads showSenderName.
 const { FieldValue } = require("firebase-admin/firestore");
 const { requireAdmin } = require("./access");
 const { recordChange } = require("./audit");
 const { invalid } = require("./errors");
 
 const DOC = "systemPolicy/current";
-const FIELDS = ["syncIntervalMinutes", "lockDurationMinutes", "showSenderName", "maxMissingImportPercent"];
+const FIELDS = ["syncIntervalMinutes", "showSenderName", "maxMissingImportPercent"];
 
 const positive = (v) => Number.isFinite(v) && v > 0;
 
@@ -17,10 +17,6 @@ function cleanPatch(data) {
   if (data?.syncIntervalMinutes !== undefined) {
     if (!positive(data.syncIntervalMinutes)) throw invalid("ความถี่รอบซิงก์ต้องเป็นตัวเลขมากกว่า 0");
     patch.syncIntervalMinutes = data.syncIntervalMinutes;
-  }
-  if (data?.lockDurationMinutes !== undefined) {
-    if (!positive(data.lockDurationMinutes)) throw invalid("ระยะเวลาล็อกต้องเป็นตัวเลขมากกว่า 0");
-    patch.lockDurationMinutes = data.lockDurationMinutes;
   }
   if (data?.showSenderName !== undefined) {
     if (typeof data.showSenderName !== "boolean") throw invalid("นโยบายแสดงชื่อต้องเป็นแสดงชื่อหรือซ่อนชื่อ");
@@ -39,7 +35,6 @@ function cleanPatch(data) {
 function present(d) {
   return {
     syncIntervalMinutes: d?.syncIntervalMinutes ?? null,
-    lockDurationMinutes: d?.lockDurationMinutes ?? null,
     showSenderName: d?.showSenderName === true,
     maxMissingImportPercent: d?.maxMissingImportPercent ?? null,
     updatedBy: d?.updatedBy ?? null,
