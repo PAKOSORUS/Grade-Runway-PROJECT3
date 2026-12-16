@@ -202,6 +202,12 @@ export const BACKEND_TEXT = [
   // lib/ai-gateway.js
   ["บริการ AI ยังไม่ได้ตั้งค่า", "The AI service is not set up yet"],
   ["เรียก AI ไม่สำเร็จ ลองใหม่อีกครั้ง", "The AI call failed. Please try again."],
+  ["กรุณาวางเนื้อหาที่ต้องการทบทวน", "Please paste the material you want to review"],
+  ["เนื้อหายาวเกิน {n} ตัวอักษร", "The text is longer than {n} characters"],
+  ["เนื้อหาสั้นเกินไป ต้องมีอย่างน้อย {n} ตัวอักษร", "The text is too short: at least {n} characters are needed"],
+  ["วิชาที่เลือกไม่ถูกต้อง", "The selected course is not valid"],
+  ["สร้างควิซครบ 5 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้", "You have created all 5 quizzes for today. Try again tomorrow."],
+  ["เรียก AI ครบ 15 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้", "You have used all 15 AI calls for today. Try again tomorrow."],
   ["ขอแผนครบ 10 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้", "You have used all 10 plan requests for today. Please try again tomorrow."],
   ["ข้อมูลรายวิชาเปลี่ยนไปแล้ว โปรดตรวจดูแล้วขอแผนใหม่", "Your courses changed. Please check them and ask for a new plan."],
   ["เกรดที่ตั้งเป้าไม่ถูกต้อง", "Invalid target grades"],

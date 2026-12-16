@@ -6,6 +6,7 @@
 //   askRunwayCoach   student        FR-34  data built here from the caller's own rows, 10 usable plans/day
 //   analyzeNegative  lecturer/admin FR-17  message text only
 //   summarizeMessage lecturer/admin FR-17  message text (+ rejected original and reason) only
+//   generateQuiz     student        FR-50  course name + pasted text only, 5 usable quizzes and 15 calls/day
 const { HttpsError } = require("firebase-functions/v2/https");
 const { requireRole } = require("./access");
 const { invalid } = require("./errors");
@@ -18,7 +19,9 @@ const MODEL = "google/gemini-2.5-flash-lite"; // not a secret
 const COACH_DAILY_CAP = 10;
 const COACH_TEMPERATURE = 0.9;
 const MAX_CONTENT = 2000;
-const TIMEOUTS = { negative: 15000, summary: 25000, coach: 40000 };
+const QUIZ_OK_CAP = 5; // usable quizzes per student per day
+const QUIZ_CALL_CAP = 15; // AI calls per student per day, whatever the outcome
+const TIMEOUTS = { negative: 15000, summary: 25000, coach: 40000, quiz: 45000 };
 
 async function callModel(messages, deps, timeoutMs, temperature = 0) {
   const key = deps.apiKey();
@@ -171,11 +174,79 @@ async function askRunwayCoach(db, auth, data, deps, { now = new Date(), random =
   const count = await db.runTransaction(async (tx) => {
     const s = await tx.get(ref);
     const n = (s.exists && s.data().coachDay === day ? s.data().coachCount || 0 : 0) + 1;
-    tx.set(ref, { coachDay: day, coachCount: n });
+    tx.set(ref, { coachDay: day, coachCount: n }, { merge: true }); // aiUsage/{uid} also holds the quiz counters
     return n;
   });
   return { plan, remaining: Math.max(0, COACH_DAILY_CAP - count) };
 }
 
+const quizLimit = (reasonCode, message) => new HttpsError("resource-exhausted", message, { reason: reasonCode });
+
+// Books one AI call before the AI is asked, in a transaction, so parallel requests cannot all pass the
+// check and then all spend. Counts every outcome toward QUIZ_CALL_CAP; quizCount (usable quizzes) is
+// only checked here and raised by settleQuiz. Returns how many usable quizzes are left today.
+async function reserveQuizCall(db, uid, day) {
+  const ref = db.collection("aiUsage").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const d = s.exists && s.data().quizDay === day ? s.data() : {};
+    const calls = d.quizCalls || 0;
+    const ok = d.quizCount || 0;
+    if (ok >= QUIZ_OK_CAP) throw quizLimit("rate-limited", "สร้างควิซครบ 5 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้");
+    if (calls >= QUIZ_CALL_CAP) throw quizLimit("call-limited", "เรียก AI ครบ 15 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้");
+    tx.set(ref, { quizDay: day, quizCalls: calls + 1, quizCount: ok }, { merge: true });
+    return QUIZ_OK_CAP - ok;
+  });
+}
+
+// Spends one of the 5 usable quizzes. Re-checks inside the transaction: if parallel requests already
+// used them up, this result is thrown away rather than shown.
+async function settleQuiz(db, uid, day) {
+  const ref = db.collection("aiUsage").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const d = s.exists && s.data().quizDay === day ? s.data() : {};
+    const ok = d.quizCount || 0;
+    if (ok >= QUIZ_OK_CAP) throw quizLimit("rate-limited", "สร้างควิซครบ 5 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้");
+    tx.set(ref, { quizDay: day, quizCalls: d.quizCalls || 1, quizCount: ok + 1 }, { merge: true });
+    return QUIZ_OK_CAP - ok - 1;
+  });
+}
+
+// Callable: { courseId, content, lang }
+//   -> { status: "ok", quiz: { questions[5], challenge }, remaining }
+//    | { status: "insufficient" | "invalid", quiz: null, remaining }
+// Nothing is stored except the two counters. The model sees the catalog course name and the pasted
+// text, never the caller's uid, name or email. Neither "insufficient" nor "invalid" uses a usable quiz.
+async function generateQuiz(db, auth, data, deps, { now = new Date(), random = Math.random } = {}) {
+  const { uid } = await requireRole(db, auth, ["student"]);
+  const ai = await load("ai");
+  const content = typeof data?.content === "string" ? data.content.trim() : "";
+  if (!content) throw invalid("กรุณาวางเนื้อหาที่ต้องการทบทวน");
+  if (content.length > ai.QUIZ_MAX_CONTENT) throw invalid(`เนื้อหายาวเกิน ${ai.QUIZ_MAX_CONTENT} ตัวอักษร`);
+  if (content.length < ai.QUIZ_MIN_CONTENT) throw invalid(`เนื้อหาสั้นเกินไป ต้องมีอย่างน้อย ${ai.QUIZ_MIN_CONTENT} ตัวอักษร`);
+  const courseId = data?.courseId;
+  if (typeof courseId !== "string" || !courseId || courseId.includes("/")) throw invalid("วิชาที่เลือกไม่ถูกต้อง");
+  const course = await db.collection("courseCatalog").doc(courseId).get();
+  if (!course.exists || course.data().status !== "active") throw invalid("วิชาที่เลือกไม่ถูกต้อง");
+
+  const day = bangkokDay(now);
+  const remainingBefore = await reserveQuizCall(db, uid, day);
+  const input = ai.buildQuizInput(course.data().name, content);
+  const text = await callModel(
+    [
+      { role: "system", content: ai.promptFor(ai.QUIZ_PROMPT, ai.QUIZ_PROMPT_EN, langOf(data)) },
+      { role: "user", content: JSON.stringify(input) },
+    ],
+    deps,
+    TIMEOUTS.quiz
+  );
+  const parsed = ai.parseQuiz(text, content);
+  if (!parsed) return { status: "invalid", quiz: null, remaining: remainingBefore };
+  if (parsed.insufficient) return { status: "insufficient", quiz: null, remaining: remainingBefore };
+  const remaining = await settleQuiz(db, uid, day);
+  return { status: "ok", quiz: ai.shuffleQuiz(parsed, random), remaining };
+}
+
 // callModel is shared with lib/moderation.js (channel moderation) so there is still one place that calls the AI.
-module.exports = { askRunwayCoach, analyzeNegative, summarizeMessage, callModel, COACH_DAILY_CAP, MODEL };
+module.exports = { askRunwayCoach, analyzeNegative, summarizeMessage, generateQuiz, callModel, COACH_DAILY_CAP, QUIZ_OK_CAP, QUIZ_CALL_CAP, MODEL };

@@ -11,7 +11,7 @@ const keys = (pages) => pages.map((p) => p.key);
 
 test("each role opens exactly the pages ACL.md gives it", async () => {
   const { pagesFor } = await load();
-  assert.deepEqual(keys(pagesFor(["student"])), ["dashboard", "chat"]);
+  assert.deepEqual(keys(pagesFor(["student"])), ["dashboard", "chat", "quiz"]);
   assert.deepEqual(keys(pagesFor(["advisor"])), ["dashboard"]);
   assert.deepEqual(keys(pagesFor(["lecturer"])), ["review-queue"]);
   assert.deepEqual(keys(pagesFor(["admin"])), ["admin", "review-queue"]);
@@ -36,7 +36,7 @@ test("a student or advisor never opens the admin or review pages; a lecturer nev
 
 test("several roles add up: student+lecturer sees both pages, review first (home order)", async () => {
   const { pagesFor, homePage } = await load();
-  assert.deepEqual(keys(pagesFor(["student", "lecturer"])), ["review-queue", "dashboard", "chat"]);
+  assert.deepEqual(keys(pagesFor(["student", "lecturer"])), ["review-queue", "dashboard", "chat", "quiz"]);
   assert.equal(homePage(["student", "lecturer"]).key, "review-queue");
   assert.equal(homePage(["admin", "lecturer", "student"]).key, "admin");
   assert.equal(homePage(["advisor"]).key, "dashboard");
@@ -46,6 +46,12 @@ test("only students open the chat page (advisors, lecturers and admins cannot po
   const { canEnter } = await load();
   assert.equal(canEnter("chat", ["student"]), true);
   for (const roles of [["advisor"], ["lecturer"], ["admin"], ["admin", "lecturer", "advisor"]]) assert.equal(canEnter("chat", roles), false);
+});
+
+test("only students open the quiz page (advisors, lecturers and admins cannot call generateQuiz)", async () => {
+  const { canEnter } = await load();
+  assert.equal(canEnter("quiz", ["student"]), true);
+  for (const roles of [["advisor"], ["lecturer"], ["admin"], ["admin", "lecturer", "advisor"]]) assert.equal(canEnter("quiz", roles), false);
 });
 
 test("no role, unknown roles and bad input open nothing (no redirect target)", async () => {
@@ -59,6 +65,6 @@ test("no role, unknown roles and bad input open nothing (no redirect target)", a
 
 test("page links are siblings of the page folders and every page is listed once", async () => {
   const { PAGES } = await load();
-  assert.deepEqual(keys(PAGES), ["admin", "review-queue", "dashboard", "chat"]);
+  assert.deepEqual(keys(PAGES), ["admin", "review-queue", "dashboard", "chat", "quiz"]);
   for (const p of PAGES) assert.match(p.href, /^\.\.\/[a-z-]+\/$/);
 });
