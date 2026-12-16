@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="quiz.pageTitle">Grade Runway — AI review quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* Tokens from docs/02-design/DESIGN.md */
+    :root {
+      --color-brand: #9B4033;
+      --color-brand-dark: #7F3026;
+      --color-bg-page: #F8F8FC;
+      --color-bg-surface: #FFFFFF;
+      --color-border: #E3E3E8;
+      --color-shadow: rgba(0, 0, 0, 0.08);
+      --color-text: #1F1F1F;
+      --color-text-muted: #6B6B76;
+      --color-text-on-brand: #FFFFFF;
+      --status-ok-bg: #E6F4EA;   --status-ok-line: #2E7D4F;   --status-ok-text: #1E5C38;
+      --status-warn-bg: #FFF4DB; --status-warn-line: #C98A00; --status-warn-text: #7A5200;
+      --status-danger-bg: #FDE7E7; --status-danger-line: #C62828; --status-danger-text: #8E1B1B;
+      --status-info: #1F5FA8;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--color-bg-page); color: var(--color-text); font-family: "Noto Sans Thai", "Raleway", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
+    header { background: var(--color-bg-surface); border-bottom: 3px solid var(--color-brand); padding: 12px 16px; font-weight: 600; color: var(--color-brand); }
+    main { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+    h1 { font-size: 2rem; font-weight: 400; line-height: 1.2; margin: 0 0 8px; }
+    h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 12px; }
+    .note { color: var(--color-text-muted); font-size: 0.8125rem; margin: 0 0 16px; }
+    .card { background: var(--color-bg-surface); border-radius: 8px; box-shadow: 0 1px 4px var(--color-shadow); padding: 16px; margin-bottom: 16px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    label.field { display: grid; gap: 4px; font-size: 0.875rem; max-width: 360px; }
+    label.field.wide { max-width: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    textarea, select { font: inherit; width: 100%; padding: 8px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-bg-surface); }
+    textarea { resize: vertical; min-height: 220px; }
+    textarea:focus-visible, select:focus-visible, .opt:focus-visible { outline: 3px solid var(--status-info); outline-offset: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 12px; }
+    .counter { color: var(--color-text-muted); font-size: 0.8125rem; margin-left: auto; }
+    .ai-badge { background: var(--status-warn-bg); border-left: 4px solid var(--status-warn-line); color: var(--status-warn-text); padding: 8px 12px; border-radius: 4px; font-size: 0.875rem; margin: 0 0 16px; }
+    .status { padding: 8px 12px; border-radius: 4px; margin-top: 12px; background: var(--status-warn-bg); color: var(--status-warn-text); }
+    .status.error { background: var(--status-danger-bg); color: var(--status-danger-text); }
+    .qhead { display: flex; justify-content: space-between; gap: 12px; color: var(--color-text-muted); font-size: 0.875rem; margin-bottom: 8px; }
+    .qtext { font-size: 1.125rem; font-weight: 500; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .scenario { background: var(--color-bg-page); border-radius: 4px; padding: 12px; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .opts { display: grid; gap: 8px; }
+    .opt { display: flex; gap: 10px; text-align: left; width: 100%; padding: 10px 12px; font: inherit; background: var(--color-bg-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: 8px; cursor: pointer; overflow-wrap: anywhere; }
+    .opt:hover:not([disabled]) { border-color: var(--color-brand); }
+    .opt[disabled] { cursor: default; }
+    .opt.right { background: var(--status-ok-bg); border-color: var(--status-ok-line); color: var(--status-ok-text); }
+    .opt.wrong { background: var(--status-danger-bg); border-color: var(--status-danger-line); color: var(--status-danger-text); }
+    .opt .letter { font-weight: 600; flex: none; }
+    .feedback { margin-top: 12px; padding: 12px; border-radius: 4px; background: var(--color-bg-page); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .feedback strong { display: block; margin-bottom: 4px; }
+    .locked { color: var(--color-text-muted); }
+    .score { font-size: 1.25rem; font-weight: 600; }
+    @media (max-width: 760px) { main { padding: 16px 12px; } .counter { margin-left: 0; } textarea { font-size: 16px; } }
+  </style>
+  <link rel="icon" href="../shared/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../shared/theme.css">
+</head>
+<body>
+  <header>
+    <button id="navToggle" class="nav-toggle" type="button" aria-label="Open/close menu" data-i18n-aria-label="nav.toggle" aria-controls="nav" aria-expanded="false" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="brand">
+      <img src="../shared/logo.svg" alt="" width="44" height="44">
+      <div class="brand-text">
+        <span class="brand-name">GRADE<b>RUNWAY</b></span>
+        <span class="brand-sub">Student Portal</span>
+      </div>
+    </div>
+    <div id="who" hidden>
+      <span class="who-divider" aria-hidden="true"></span>
+      <span class="who-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span>
+      <span class="who-text"><span id="whoText"></span><span id="whoRole"></span></span>
+      <button id="logout" type="button" data-i18n="auth.logout">Sign out</button>
+    </div>
+  </header>
+  <nav id="nav" hidden></nav>
+  <main>
+    <h1 data-i18n="quiz.title">AI review quiz</h1>
+    <p id="mode" data-i18n="common.mode" hidden>Emulator mode: test data and accounts on this machine only, not connected to the real project</p>
+    <div id="message" class="info" role="status" data-i18n="common.loading">Loading…</div>
+
+    <div id="quizApp" hidden>
+      <p class="note" data-i18n="quiz.intro">Pick a course, paste your material and let AI write the quiz.</p>
+      <p class="ai-badge" role="note" data-i18n="quiz.aiBadge">Made by AI, which can give wrong answers. Check them against your course material.</p>
+
+      <section id="setup" class="card" aria-labelledby="h-setup">
+        <h2 id="h-setup" data-i18n="quiz.content">Material to be tested on</h2>
+        <p class="note" data-i18n="quiz.privacy">The text is sent to an external AI service. Do not paste personal information.</p>
+        <form id="quizForm">
+          <label class="field" for="course"><span data-i18n="quiz.course">Course</span></label>
+          <select id="course" required></select>
+          <label class="sr-only" for="content" data-i18n="quiz.content">Material to be tested on</label>
+          <textarea id="content" maxlength="3000" required style="margin-top:12px"></textarea>
+          <div class="row">
+            <button type="submit" id="generate" data-i18n="quiz.generate">Create quiz</button>
+            <span id="remaining" class="note" role="status"></span>
+            <span id="counter" class="counter"></span>
+          </div>
+        </form>
+        <div id="status" class="status" role="alert" hidden></div>
+      </section>
+
+      <section id="quizBox" class="card" aria-live="polite" hidden></section>
+      <section id="challengeBox" class="card" hidden></section>
+    </div>
+  </main>
+  <script type="module" src="../shared/i18n-dom.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

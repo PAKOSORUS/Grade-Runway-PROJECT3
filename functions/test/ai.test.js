@@ -199,3 +199,97 @@ test("parseCoachPlan returns null for any other shape", async () => {
 test("ai.js is pure: no network call, no config import", () => {
   assert.equal(/fetch\(|openrouter\.ai|openrouter-config|import\s/i.test(src), false);
 });
+
+// ---- review quiz (FR-50..53) ----
+
+// Thai text as it comes out of a PDF: hard line breaks in the middle of a word, double spaces, a
+// zero-width space and a combining-order variant. Thai has no spaces between words.
+const THAI_PDF =
+  "การเรียนรู้ของเครื่องคือสาขาหนึ่งของปัญญาประดิษฐ์ที่ให้คอมพิวเตอร์เรียนรู้จาก\nข้อมูลโดยไม่ต้องเขียนกฎทุกข้อด้วยมือ  แบบจำลองจะปรับพารามิเตอร์ให้ค่าความผิดพลาด\nลดลง การเรียนรู้แบบมีผู้สอนใช้ข้อมูลที่มีป้ายกำกับ​ส่วนการเรียนรู้แบบไม่มีผู้สอน\nใช้ข้อมูลที่ไม่มีป้ายกำกับเพื่อหาโครงสร้างที่ซ่อนอยู่ในข้อมูล การแบ่งข้อมูลเป็นชุดฝึกและชุดทดสอบ\nช่วยตรวจว่าแบบจำลองไม่จำข้อมูลฝึกมากเกินไป";
+
+const item = (n, evidence) => ({ q: `คำถามที่ ${n}`, options: ["ก", "ข", "ค", "ง"].map((o) => `${o}${n}`), answer: n % 4, explanation: `เพราะ ${n}`, evidence });
+const quizOf = (evidence = "ใช้ข้อมูลที่มีป้ายกำกับ") => ({
+  status: "ok",
+  questions: [1, 2, 3, 4, 5].map((n) => item(n, evidence)),
+  challenge: { scenario: "สถานการณ์", ...item(6, evidence) },
+});
+
+test("parseQuiz accepts a well-formed quiz, plain or fenced, and drops evidence from the result", async () => {
+  const { parseQuiz } = await load();
+  for (const text of [JSON.stringify(quizOf()), "```json\n" + JSON.stringify(quizOf()) + "\n```"]) {
+    const q = parseQuiz(text);
+    assert.equal(q.questions.length, 5);
+    assert.equal(q.challenge.scenario, "สถานการณ์");
+    assert.equal(JSON.stringify(q).includes("evidence"), false);
+  }
+  assert.deepEqual(parseQuiz('{"status":"insufficient"}'), { insufficient: true });
+});
+
+test("parseQuiz rejects anything not in the expected shape", async () => {
+  const { parseQuiz } = await load();
+  const good = quizOf();
+  const mut = (f) => { const q = JSON.parse(JSON.stringify(good)); f(q); return JSON.stringify(q); };
+  const bad = [
+    "not json", "[]", "null", '{"status":"maybe"}',
+    mut((q) => q.questions.pop()),
+    mut((q) => q.questions.push(q.questions[0])),
+    mut((q) => { delete q.challenge; }),
+    mut((q) => { delete q.challenge.scenario; }),
+    mut((q) => { q.questions[0].options.pop(); }),
+    mut((q) => { q.questions[0].options[1] = q.questions[0].options[0]; }),
+    mut((q) => { q.questions[0].options[1] = " "; }),
+    mut((q) => { q.questions[0].answer = 4; }),
+    mut((q) => { q.questions[0].answer = "1"; }),
+    mut((q) => { q.questions[0].answer = 1.5; }),
+    mut((q) => { q.questions[0].explanation = ""; }),
+    mut((q) => { q.questions[0].evidence = ""; }),
+    mut((q) => { q.questions[0].q = "ก".repeat(401); }),
+  ];
+  for (const text of bad) assert.equal(parseQuiz(text), null, text.slice(0, 80));
+});
+
+test("parseQuiz checks evidence against the pasted text, ignoring the whitespace that PDF copying adds", async () => {
+  const { parseQuiz } = await load();
+  // exact, across a hard line break, across a zero-width space, with extra spaces, English case kept
+  for (const ev of ["ใช้ข้อมูลที่มีป้ายกำกับ", "เรียนรู้จากข้อมูลโดยไม่ต้องเขียนกฎ", "ป้ายกำกับส่วนการเรียนรู้แบบไม่มีผู้สอน", "ให้ ค่า ความ ผิดพลาด ลดลง", "ชุดฝึก\nและชุดทดสอบ"]) {
+    assert.notEqual(parseQuiz(JSON.stringify(quizOf(ev)), THAI_PDF), null, ev);
+  }
+  // a paraphrase or a passage that is not in the text makes the whole reply unusable
+  for (const ev of ["ใช้ข้อมูลที่ติดป้าย", "การเรียนรู้เชิงลึกใช้โครงข่ายประสาทเทียม"]) {
+    assert.equal(parseQuiz(JSON.stringify(quizOf(ev)), THAI_PDF), null, ev);
+  }
+  const mixed = quizOf();
+  mixed.questions[3].evidence = "ข้อความที่ไม่มีในเนื้อหา";
+  assert.equal(parseQuiz(JSON.stringify(mixed), THAI_PDF), null);
+});
+
+test("buildQuizInput sends the course name and the text only", async () => {
+  const { buildQuizInput } = await load();
+  assert.deepEqual(buildQuizInput(" Calculus I ", "abc"), { course: "Calculus I", content: "abc" });
+  assert.deepEqual(buildQuizInput(undefined, 5), { course: "", content: "" });
+});
+
+test("shuffleQuiz keeps every option and points the answer at the same text", async () => {
+  const { parseQuiz, shuffleQuiz } = await load();
+  const q = parseQuiz(JSON.stringify(quizOf()));
+  for (const random of [() => 0, () => 0.5, () => 0.99, Math.random]) {
+    const s = shuffleQuiz(q, random);
+    for (const [a, b] of [...s.questions.map((x, i) => [x, q.questions[i]]), [s.challenge, q.challenge]]) {
+      assert.deepEqual([...a.options].sort(), [...b.options].sort());
+      assert.equal(a.options[a.answer], b.options[b.answer]);
+    }
+  }
+  assert.notDeepEqual(shuffleQuiz(q, () => 0).questions[0].options, q.questions[0].options);
+});
+
+test("quiz prompts tell the model that evidence is one verbatim passage from one line, about 15 words (th and en)", async () => {
+  const { QUIZ_PROMPT, QUIZ_PROMPT_EN } = await load();
+  assert.match(QUIZ_PROMPT, /ท่อนเดียว/);
+  assert.match(QUIZ_PROMPT, /บรรทัดเดียว/);
+  assert.match(QUIZ_PROMPT, /ห้ามต่อ/);
+  assert.match(QUIZ_PROMPT, /15 คำ/);
+  assert.match(QUIZ_PROMPT_EN, /single passage/);
+  assert.match(QUIZ_PROMPT_EN, /one single line/);
+  assert.match(QUIZ_PROMPT_EN, /never join or stitch/);
+  assert.match(QUIZ_PROMPT_EN, /15 words/);
+});

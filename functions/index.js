@@ -77,6 +77,7 @@ const wrapAi = (handler) =>
 exports.askRunwayCoach = wrapAi(aiGateway.askRunwayCoach);
 exports.analyzeNegative = wrapAi(aiGateway.analyzeNegative);
 exports.summarizeMessage = wrapAi(aiGateway.summarizeMessage);
+exports.generateQuiz = wrapAi(aiGateway.generateQuiz);
 
 // Channel post-moderation: runs once for every new channel message (after it is already visible).
 // The Firestore trigger must live in the same region family as the Firestore database; if a deploy

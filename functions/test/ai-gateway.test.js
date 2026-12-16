@@ -242,7 +242,7 @@ test("index.js binds the secret only to the AI callables, caps instances, and ne
   assert.match(index, /setGlobalOptions\(\{\s*maxInstances:\s*5\s*\}\)/);
   assert.match(index, /secrets:\s*\[OPENROUTER_API_KEY\]/);
   assert.equal((index.match(/^[^\/\n]*secrets:/gm) || []).length, 1); // only inside wrapAi
-  for (const name of ["askRunwayCoach", "analyzeNegative", "summarizeMessage"]) {
+  for (const name of ["askRunwayCoach", "analyzeNegative", "summarizeMessage", "generateQuiz"]) {
     assert.match(index, new RegExp(`exports\\.${name}\\s*=\\s*wrapAi\\(\\s*aiGateway\\.${name}\\s*\\)`));
   }
   assert.equal(/process\.env/.test(index), false);
@@ -287,4 +287,147 @@ test("web/ no longer holds a key, an OpenRouter call or openrouter-config", () =
   assert.deepEqual(hits, []);
   assert.equal(fs.existsSync(path.join(webDir, "ai-test")), false);
   assert.equal(fs.existsSync(path.join(webDir, "shared", "openrouter-config.example.js")), false);
+});
+
+// ---- review quiz (FR-50..53) ----
+
+const QCONTENT =
+  "การเรียนรู้ของเครื่องคือสาขาหนึ่งของปัญญาประดิษฐ์ที่ให้คอมพิวเตอร์เรียนรู้จากข้อมูลโดยไม่ต้องเขียนกฎทุกข้อด้วยมือ แบบจำลองจะปรับพารามิเตอร์ให้ค่าความผิดพลาดลดลง " +
+  "การเรียนรู้แบบมีผู้สอนใช้ข้อมูลที่มีป้ายกำกับ ส่วนการเรียนรู้แบบไม่มีผู้สอนใช้ข้อมูลที่ไม่มีป้ายกำกับเพื่อหาโครงสร้างที่ซ่อนอยู่ในข้อมูล";
+const qitem = (n) => ({ q: `Q${n}`, options: [`a${n}`, `b${n}`, `c${n}`, `d${n}`], answer: 1, explanation: `why ${n}`, evidence: "ใช้ข้อมูลที่มีป้ายกำกับ" });
+const QUIZ = { status: "ok", questions: [1, 2, 3, 4, 5].map(qitem), challenge: { scenario: "S", ...qitem(6) } };
+const QARGS = { courseId: "CS101", content: QCONTENT, lang: "th" };
+const usage = async (uid) => (await db.collection("aiUsage").doc(uid).get()).data();
+
+test("quiz: students only, and nothing leaves the Backend for anyone else", async () => {
+  const calls = [];
+  assert.equal(await code(gw.generateQuiz(db, null, QARGS, mk(calls, JSON.stringify(QUIZ)))), "unauthenticated");
+  for (const who of [LEC, { uid: "adm-1" }, { uid: "adv-1" }, { uid: "off-1" }]) {
+    assert.equal(await code(gw.generateQuiz(db, who, QARGS, mk(calls, JSON.stringify(QUIZ)))), "permission-denied");
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("quiz: the model sees the catalog course name and the pasted text only; the key stays out of the reply", async () => {
+  const calls = [];
+  const r = await gw.generateQuiz(
+    db, S1,
+    { ...QARGS, learnerId: "stu-2", email: "x@y.z", name: "Evil", input: { content: "Evil" } },
+    mk(calls, JSON.stringify(QUIZ)),
+    { now: NOW }
+  );
+  assert.equal(r.status, "ok");
+  assert.equal(r.quiz.questions.length, 5);
+  assert.equal(r.remaining, 4);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(JSON.parse(calls[0].body.messages[1].content), { course: "Programming", content: QCONTENT });
+  const wire = JSON.stringify(calls[0].body);
+  assert.equal(/Evil|stu-1|stu-2|x@y\.z|Name stu|CS101/.test(wire), false);
+  assert.equal(calls[0].url, "https://openrouter.ai/api/v1/chat/completions");
+  assert.equal(calls[0].init.headers.Authorization, `Bearer ${KEY}`);
+  assert.equal(JSON.stringify(r).includes(KEY), false);
+  assert.equal(JSON.stringify(r).includes("evidence"), false);
+  assert.match(calls[0].body.messages[0].content, /ข้อสอบ/);
+  const en = [];
+  await gw.generateQuiz(db, S1, { ...QARGS, lang: "en" }, mk(en, JSON.stringify(QUIZ)), { now: NOW });
+  assert.match(en[0].body.messages[0].content, /English/);
+});
+
+test("quiz: bad input is refused before any counter or AI call", async () => {
+  const calls = [];
+  const deps = mk(calls, JSON.stringify(QUIZ));
+  const long = "ก".repeat(3001);
+  const cases = [
+    { ...QARGS, content: "" }, { ...QARGS, content: "   " }, { ...QARGS, content: 5 }, { ...QARGS, content: "สั้น" },
+    { ...QARGS, content: long }, { ...QARGS, courseId: undefined }, { ...QARGS, courseId: "" }, { ...QARGS, courseId: "a/b" },
+    { ...QARGS, courseId: "NOPE" }, undefined,
+  ];
+  for (const c of cases) assert.equal(await code(gw.generateQuiz(db, S1, c, deps, { now: NOW })), "invalid-argument", JSON.stringify(c)?.slice(0, 50));
+  await db.collection("courseCatalog").doc("CS101").update({ status: "inactive" });
+  assert.equal(await code(gw.generateQuiz(db, S1, QARGS, deps, { now: NOW })), "invalid-argument");
+  assert.equal(calls.length, 0);
+  assert.equal(await usage("stu-1"), undefined);
+  // exactly 3000 characters is allowed
+  await db.collection("courseCatalog").doc("CS101").update({ status: "active" });
+  const edge = QCONTENT + "ก".repeat(3000 - QCONTENT.length);
+  assert.equal(edge.length, 3000);
+  assert.equal((await gw.generateQuiz(db, S1, { ...QARGS, content: edge }, deps, { now: NOW })).status, "ok");
+});
+
+test("quiz: insufficient and invalid replies are told apart and use no usable quiz", async () => {
+  const bad = (text) => gw.generateQuiz(db, S1, QARGS, mk([], text), { now: NOW });
+  const ins = await bad(JSON.stringify({ status: "insufficient" }));
+  assert.deepEqual([ins.status, ins.quiz, ins.remaining], ["insufficient", null, 5]);
+  for (const text of ["not json", JSON.stringify({ ...QUIZ, questions: QUIZ.questions.slice(1) }), JSON.stringify({ ...QUIZ, questions: QUIZ.questions.map((q) => ({ ...q, evidence: "ไม่มีในเนื้อหานี้เลย" })) })]) {
+    const r = await bad(text);
+    assert.deepEqual([r.status, r.quiz, r.remaining], ["invalid", null, 5]);
+  }
+  const u = await usage("stu-1");
+  assert.deepEqual([u.quizCalls, u.quizCount], [4, 0]); // every call counted, no usable quiz
+});
+
+test("quiz: 5 usable quizzes a day, then rate-limited without calling the AI; resets at Bangkok midnight; per student", async () => {
+  const calls = [];
+  const good = mk(calls, JSON.stringify(QUIZ));
+  for (let i = 0; i < 5; i++) assert.equal((await gw.generateQuiz(db, S1, QARGS, good, { now: NOW })).remaining, 4 - i);
+  assert.equal(await reason(gw.generateQuiz(db, S1, QARGS, good, { now: NOW })), "rate-limited");
+  assert.equal(calls.length, 5);
+  assert.equal(await code(gw.generateQuiz(db, S1, QARGS, good, { now: new Date("2026-12-15T17:30:00Z") })), null); // 00:30 next day in Bangkok
+  assert.equal(await code(gw.generateQuiz(db, S2, QARGS, good, { now: NOW })), null);
+});
+
+test("quiz: 15 AI calls a day whatever the outcome, then call-limited; failures count too", async () => {
+  const calls = [];
+  const down = { fetch: async () => { calls.push(1); throw new Error("down"); }, apiKey: () => KEY };
+  const ins = mk(calls, JSON.stringify({ status: "insufficient" }));
+  for (let i = 0; i < 5; i++) assert.equal(await code(gw.generateQuiz(db, S1, QARGS, down, { now: NOW })), "unavailable");
+  for (let i = 0; i < 10; i++) assert.equal((await gw.generateQuiz(db, S1, QARGS, ins, { now: NOW })).status, "insufficient");
+  assert.equal(calls.length, 15);
+  assert.equal(await reason(gw.generateQuiz(db, S1, QARGS, ins, { now: NOW })), "call-limited");
+  assert.equal(calls.length, 15); // the 16th never reached the AI
+  assert.equal(await code(gw.generateQuiz(db, S1, QARGS, ins, { now: new Date("2026-12-15T17:30:00Z") })), null);
+  assert.equal(await code(gw.generateQuiz(db, S2, QARGS, ins, { now: NOW })), null);
+});
+
+test("quiz: the call is booked before the AI is asked, so parallel requests cannot all pass", async () => {
+  // Each request waits at the AI until all have arrived. With booking first, the cap holds even then.
+  let waiting = [];
+  const gate = { fetch: async () => { await new Promise((res) => { waiting.push(res); setTimeout(res, 150); }); return reply(JSON.stringify({ status: "insufficient" })); }, apiKey: () => KEY };
+  const out = await Promise.all(Array.from({ length: 20 }, () => gw.generateQuiz(db, S1, QARGS, gate, { now: NOW }).then(() => "ok", (e) => e.details?.reason ?? e.code)));
+  assert.equal(out.filter((x) => x === "ok").length, 15);
+  assert.equal(out.filter((x) => x === "call-limited").length, 5);
+  assert.equal((await usage("stu-1")).quizCalls, 15);
+});
+
+test("quiz: parallel requests cannot push the usable quizzes past 5", async () => {
+  const gate = { fetch: async () => { await new Promise((r) => setTimeout(r, 100)); return reply(JSON.stringify(QUIZ)); }, apiKey: () => KEY };
+  const out = await Promise.all(Array.from({ length: 10 }, () => gw.generateQuiz(db, S1, QARGS, gate, { now: NOW }).then(() => "ok", (e) => e.details?.reason ?? e.code)));
+  assert.equal(out.filter((x) => x === "ok").length, 5);
+  assert.equal((await usage("stu-1")).quizCount, 5);
+});
+
+test("quiz and coach counters live side by side and do not reset each other", async () => {
+  const good = mk([], JSON.stringify(QUIZ));
+  await gw.generateQuiz(db, S1, QARGS, good, { now: NOW });
+  await gw.askRunwayCoach(db, S1, { expected: { [rowIds.open]: 3 } }, mk([]), { now: NOW });
+  await gw.generateQuiz(db, S1, QARGS, good, { now: NOW });
+  const u = await usage("stu-1");
+  assert.deepEqual([u.quizCount, u.quizCalls, u.coachCount], [2, 2, 1]);
+  for (let i = 0; i < 10; i++) await gw.askRunwayCoach(db, S1, {}, mk([]), { now: NOW }).catch(() => {});
+  assert.equal((await usage("stu-1")).quizCount, 2);
+  assert.equal((await gw.generateQuiz(db, S1, QARGS, good, { now: NOW })).remaining, 2);
+});
+
+test("quiz: the correct answer is not always where the model put it, and no record of the quiz is stored", async () => {
+  const seen = new Set();
+  for (const random of [() => 0, () => 0.3, () => 0.6, () => 0.99]) {
+    const r = await gw.generateQuiz(db, S2, QARGS, mk([], JSON.stringify(QUIZ)), { now: NOW, random });
+    for (const q of r.quiz.questions) {
+      assert.match(q.options[q.answer], /^b/); // the model always said index 1 = b
+      seen.add(q.answer);
+    }
+  }
+  assert.ok(seen.size > 1);
+  assert.deepEqual((await db.collection("aiUsage").get()).docs.map((d) => Object.keys(d.data()).sort().join()), ["quizCalls,quizCount,quizDay"]);
+  for (const c of ["chatMessages", "channelMessages", "auditEvents"]) assert.equal((await db.collection(c).get()).size, 0, c);
 });
