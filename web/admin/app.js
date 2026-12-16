@@ -94,7 +94,6 @@ const numOrNull = (v) => (v.trim() === "" ? null : Number(v));
 
 function fillPolicy(p) {
   $("showSenderName").value = String(p.showSenderName);
-  $("lockDurationMinutes").value = p.lockDurationMinutes ?? "";
   $("syncIntervalMinutes").value = p.syncIntervalMinutes ?? "";
   $("maxMissingImportPercent").value = p.maxMissingImportPercent ?? "";
   if (p.updatedAt) ti($("policyMeta"), "adm.policyMeta", { by: p.updatedBy, time: formatTime(p.updatedAt) });
@@ -108,7 +107,7 @@ async function loadPolicy() {
 function policyPatch() {
   // Only values the Admin filled in are sent; an empty box means "leave as is".
   const patch = { showSenderName: $("showSenderName").value === "true" };
-  for (const id of ["lockDurationMinutes", "syncIntervalMinutes", "maxMissingImportPercent"]) {
+  for (const id of ["syncIntervalMinutes", "maxMissingImportPercent"]) {
     const v = numOrNull($(id).value);
     if (v !== null) patch[id] = v;
   }

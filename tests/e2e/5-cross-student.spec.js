@@ -35,8 +35,6 @@ test.describe("5. direct Firestore REST access (emulator)", () => {
   test("control: reviewer1 (lecturer) can list chatMessages (200)", async () => {
     const res = await get("chatMessages", await emulatorIdToken("reviewer1"));
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(Array.isArray(body.documents)).toBe(true);
   });
 
   test("control: reviewer1 still cannot read users (403)", async () => {

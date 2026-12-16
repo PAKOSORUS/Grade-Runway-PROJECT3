@@ -9,7 +9,6 @@ const { getFirestore } = require("firebase-admin/firestore");
 const accounts = require("./lib/accounts");
 const learners = require("./lib/learners");
 const history = require("./lib/history");
-const chat = require("./lib/chat");
 const policy = require("./lib/policy");
 const thresholds = require("./lib/thresholds");
 const risk = require("./lib/risk");
@@ -47,16 +46,6 @@ exports.importLearningData = wrap(sync.importLearningData);
 exports.listSyncRuns = wrap(sync.listSyncRuns);
 exports.getLearnerSituation = wrap(situation.getLearnerSituation);
 exports.getLearnerHistory = wrap(situation.getLearnerHistory);
-exports.sendMessage =wrap(chat.sendMessage);
-exports.resubmitMessage = wrap(chat.resubmitMessage);
-exports.listApprovedMessages = wrap(chat.listApprovedMessages);
-exports.listMyMessages = wrap(chat.listMyMessages);
-exports.listReviewQueue = wrap(chat.listReviewQueue);
-exports.lockMessage = wrap(chat.lockMessage);
-exports.decideMessage = wrap(chat.decideMessage);
-exports.releaseLock = wrap(chat.releaseLock);
-exports.saveAiSummary = wrap(chat.saveAiSummary);
-// releaseExpiredLocks is internal; a scheduler will call it in phase 5.
 exports.listMyCourses = wrap(courses.listMyCourses);
 exports.saveMyCourse = wrap(courses.saveMyCourse);
 exports.deleteMyCourse = wrap(courses.deleteMyCourse);
@@ -75,8 +64,6 @@ const aiDeps = { fetch: (...args) => fetch(...args), apiKey: () => OPENROUTER_AP
 const wrapAi = (handler) =>
   onCall({ secrets: [OPENROUTER_API_KEY], timeoutSeconds: 60 }, (request) => handler(db, request.auth, request.data, aiDeps));
 exports.askRunwayCoach = wrapAi(aiGateway.askRunwayCoach);
-exports.analyzeNegative = wrapAi(aiGateway.analyzeNegative);
-exports.summarizeMessage = wrapAi(aiGateway.summarizeMessage);
 exports.generateQuiz = wrapAi(aiGateway.generateQuiz);
 
 // Channel post-moderation: runs once for every new channel message (after it is already visible).

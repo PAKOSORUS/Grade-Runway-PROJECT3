@@ -43,21 +43,6 @@ async function main() {
       name: u.name, email: u.email, status: "active", roles: u.roles, source: "admin", _seed: true,
     });
   }
-  await db.collection("eligibilityResults").doc("stu-1").set({ eligible: true, _seed: true });
-  await db.collection("eligibilityResults").doc("stu-2").set({ eligible: true, _seed: true });
-  await db.collection("eligibilityResults").doc("dual-1").set({ eligible: true, _seed: true });
-
-  const msgs = {
-    "msg-a": ["stu-1", "สมชาย ใจดี", "ลองทำโจทย์ย้อนหลังวันละ 1 ชุด จะช่วยให้จับทางข้อสอบได้เร็วขึ้น", "2026-10-14T10:00:00+07:00"],
-    "msg-b": ["stu-2", "สมหญิง รักเรียน", "จดสรุปท้ายคาบทุกครั้ง แล้วทบทวนก่อนเข้าเรียนครั้งถัดไป", "2026-10-15T14:30:00+07:00"],
-    "msg-c": ["stu-1", "สมชาย ใจดี", "อย่าเสียเวลาอ่านเลย วิชานี้ไม่มีทางผ่านอยู่แล้ว", "2026-10-16T09:15:00+07:00"],
-    "msg-d": ["dual-1", "ผู้ตรวจ ที่เป็นนักศึกษาด้วย", "ข้อความที่ผู้ตรวจส่งเอง (ต้องตรวจเองไม่ได้)", "2026-10-17T11:00:00+07:00"],
-  };
-  for (const [id, [senderId, senderName, content, at]] of Object.entries(msgs)) {
-    await db.collection("chatMessages").doc(id).set({
-      senderId, senderName, content, status: "pending", sentAt: ts(at), resubmitOfId: null, _seed: true,
-    });
-  }
   // Phase 4: assignment, sync state, study records, threshold rules. stu-1 is
   // declining with low attendance (at risk); stu-2 has one period only (new learner).
   await db.collection("advisorAssignments").doc("adv-1_stu-1").set({
