@@ -106,3 +106,25 @@ test("selfReportedCourses: no client reads or writes it, not even its owner or a
   await assertFails(anon().doc("selfReportedCourses/c2").get());
   await assertFails(anon().doc("selfReportedCourses/c9").set({ name: "x" }));
 });
+
+test("channelMessages, its reports and chatRate are closed to every client, reviewers and the sender included", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc("channelMessages/c1").set({ courseId: "CS101", senderId: "stu", senderName: "S", content: "x", status: "visible" });
+    await db.doc("channelMessages/c1/reports/stu2").set({ at: 1 });
+    await db.doc("chatRate/stu").set({ windowStart: 1, count: 1 });
+  });
+  for (const uid of ["stu", "adv", "lec", "adm", "off", "ghost"]) {
+    const db = as(uid);
+    for (const p of ["channelMessages/c1", "channelMessages/c1/reports/stu2", "chatRate/stu"]) {
+      await assertFails(db.doc(p).get());
+      await assertFails(db.doc(p).set({ v: 2 }));
+      await assertFails(db.doc(p).delete());
+    }
+    await assertFails(db.collection("channelMessages").where("courseId", "==", "CS101").get());
+    await assertFails(db.collection("channelMessages").where("needsReview", "==", true).get());
+    await assertFails(db.doc("channelMessages/c1").update({ status: "hidden" }));
+    await assertFails(db.doc("channelMessages/new").set({ courseId: "CS101", senderId: uid, content: "x", status: "visible" }));
+  }
+  await assertFails(anon().doc("channelMessages/c1").get());
+});

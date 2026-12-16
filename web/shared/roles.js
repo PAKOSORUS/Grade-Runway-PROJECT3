@@ -11,6 +11,7 @@ export const PAGES = [
   { key: "admin", href: "../admin/", labelKey: "nav.admin", roles: ["admin"] },
   { key: "review-queue", href: "../review-queue/", labelKey: "nav.review-queue", roles: ["lecturer", "admin"] },
   { key: "dashboard", href: "../dashboard/", labelKey: "nav.dashboard", roles: ["student", "advisor"] },
+  { key: "chat", href: "../chat/", labelKey: "nav.chat", roles: ["student"] },
 ];
 
 const list = (roles) => (Array.isArray(roles) ? roles : []);

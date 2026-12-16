@@ -84,6 +84,9 @@
     .badge.rejected { background: var(--status-danger-bg); border-color: var(--status-danger-line); color: var(--status-danger-text); }
     .badge.unknown  { background: var(--color-bg-surface); border-color: var(--color-border);       color: var(--color-text-muted); }
     .muted { color: var(--color-text-muted); }
+    .section-title { margin: 32px 0 8px; font-size: 1.25rem; }
+    .badge.hidden { background: var(--status-danger-bg); border-color: var(--status-danger-line); color: var(--status-danger-text); }
+    .badge.visible { background: var(--status-ok-bg); border-color: var(--status-ok-line); color: var(--status-ok-text); }
     .id { font-size: 0.8125rem; color: var(--color-text-muted); }
     #login { padding: 24px 16px; display: grid; gap: 12px; max-width: 360px; }
     #login label { display: grid; gap: 4px; font-size: 0.875rem; }
@@ -133,6 +136,13 @@
     <div class="card flush">
       <div id="message" class="info" role="status" data-i18n="common.loading">Loading…</div>
       <div id="list"></div>
+    </div>
+
+    <h2 id="h-cm" class="section-title" data-i18n="cm.title">Course chat moderation</h2>
+    <p class="note" data-i18n="cm.intro">Messages the AI flagged or students reported. Hide or restore them; every decision is logged.</p>
+    <div class="card flush">
+      <div id="cmMessage" class="info" role="status" data-i18n="common.loading">Loading…</div>
+      <div id="cmList"></div>
     </div>
   </main>
   <script type="module" src="../shared/i18n-dom.js"></script>

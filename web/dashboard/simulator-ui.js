@@ -148,12 +148,27 @@ function renderCoach() {
   const prio = $("coachPriorities");
   prio.replaceChildren(
     ...coachPlan.priorities.map((p) => {
-      const li = el("li");
-      li.append(el("strong", p.course), document.createTextNode(` ${p.advice}`));
+      const li = el("li", "", "coach-item");
+      const head = el("div", "", "coach-item-head");
+      head.append(el("strong", p.course));
+      if (p.hoursPerWeek) head.append(el("span", t("coach.hours", { n: p.hoursPerWeek }), "coach-hours"));
+      li.append(head, el("div", p.advice, "coach-advice"));
+      if (p.why) li.append(el("p", p.why, "coach-why"));
+      if (p.steps && p.steps.length) {
+        li.append(el("div", t("coach.steps"), "coach-sub"));
+        const ul = el("ul");
+        ul.append(...p.steps.map((x) => el("li", x)));
+        li.append(ul);
+      }
       return li;
     })
   );
   $("coachHabits").replaceChildren(...coachPlan.weeklyHabits.map((h) => el("li", h)));
+  const watch = $("coachWatch");
+  const hasWatch = Array.isArray(coachPlan.watchOut) && coachPlan.watchOut.length > 0;
+  $("coachWatchTitle").hidden = !hasWatch;
+  watch.hidden = !hasWatch;
+  watch.replaceChildren(...(hasWatch ? coachPlan.watchOut.map((w) => el("li", w)) : []));
   const note = $("coachNote");
   note.hidden = !coachPlan.note;
   note.textContent = coachPlan.note;

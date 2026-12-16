@@ -16,10 +16,11 @@ const { readGradeThreshold } = require("./situation");
 const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
 const MODEL = "google/gemini-2.5-flash-lite"; // not a secret
 const COACH_DAILY_CAP = 10;
+const COACH_TEMPERATURE = 0.9;
 const MAX_CONTENT = 2000;
-const TIMEOUTS = { negative: 15000, summary: 25000, coach: 30000 };
+const TIMEOUTS = { negative: 15000, summary: 25000, coach: 40000 };
 
-async function callModel(messages, deps, timeoutMs) {
+async function callModel(messages, deps, timeoutMs, temperature = 0) {
   const key = deps.apiKey();
   if (!key) throw new HttpsError("unavailable", "บริการ AI ยังไม่ได้ตั้งค่า");
   const controller = new AbortController();
@@ -29,7 +30,7 @@ async function callModel(messages, deps, timeoutMs) {
       method: "POST",
       signal: controller.signal,
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: deps.model ?? MODEL, temperature: 0, messages }),
+      body: JSON.stringify({ model: deps.model ?? MODEL, temperature, messages }),
     });
     if (!res.ok) throw new Error(`http ${res.status}`);
     const json = await res.json();
@@ -120,7 +121,7 @@ function cleanExpected(raw) {
 
 // Callable: { expected?, lang } -> { plan | null, remaining }. Only usable plans count
 // against the daily cap. Order: input check, stale check, then the cap.
-async function askRunwayCoach(db, auth, data, deps, { now = new Date() } = {}) {
+async function askRunwayCoach(db, auth, data, deps, { now = new Date(), random = Math.random } = {}) {
   const { uid } = await requireRole(db, auth, ["student"]);
   const expected = cleanExpected(data?.expected);
   const lang = langOf(data);
@@ -152,13 +153,17 @@ async function askRunwayCoach(db, auth, data, deps, { now = new Date() } = {}) {
     throw new HttpsError("resource-exhausted", "ขอแผนครบ 10 ครั้งของวันนี้แล้ว ลองใหม่พรุ่งนี้", { reason: "rate-limited" });
   }
 
+  // Each request gets a different study emphasis and a warmer temperature, so asking again gives a
+  // genuinely different plan. The emphasis is an instruction only; the data sent stays `input`.
+  const angle = Math.min(ai.COACH_ANGLE_COUNT - 1, Math.floor(random() * ai.COACH_ANGLE_COUNT));
   const text = await callModel(
     [
-      { role: "system", content: ai.promptFor(ai.COACH_PROMPT, ai.COACH_PROMPT_EN, lang) },
+      { role: "system", content: `${ai.promptFor(ai.COACH_PROMPT, ai.COACH_PROMPT_EN, lang)} ${ai.coachAngleLine(angle, lang)}` },
       { role: "user", content: JSON.stringify(input) },
     ],
     deps,
-    TIMEOUTS.coach
+    TIMEOUTS.coach,
+    COACH_TEMPERATURE
   );
   const plan = ai.parseCoachPlan(text, input.courses.filter((c) => c.grade === null).map((c) => c.name));
   if (!plan) return { plan: null, remaining: COACH_DAILY_CAP - (await used()) };
@@ -172,4 +177,5 @@ async function askRunwayCoach(db, auth, data, deps, { now = new Date() } = {}) {
   return { plan, remaining: Math.max(0, COACH_DAILY_CAP - count) };
 }
 
-module.exports = { askRunwayCoach, analyzeNegative, summarizeMessage, COACH_DAILY_CAP, MODEL };
+// callModel is shared with lib/moderation.js (channel moderation) so there is still one place that calls the AI.
+module.exports = { askRunwayCoach, analyzeNegative, summarizeMessage, callModel, COACH_DAILY_CAP, MODEL };

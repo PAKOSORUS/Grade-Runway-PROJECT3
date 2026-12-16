@@ -380,6 +380,79 @@ async function loadQueue() {
   }
 }
 
+// ---- course chat moderation: messages the AI flagged or students reported ----
+const cmMessageEl = document.getElementById("cmMessage");
+const cmListEl = document.getElementById("cmList");
+
+function renderModeration(items) {
+  cmListEl.replaceChildren();
+  cmMessageEl.hidden = items.length > 0;
+  if (items.length === 0) {
+    cmMessageEl.dataset.i18n = "cm.empty";
+    cmMessageEl.className = "info";
+    cmMessageEl.textContent = t("cm.empty");
+    return;
+  }
+  for (const item of items) {
+    const card = el("article", "item");
+    const head = el("div", "head");
+    const sent = el("span", "muted", formatTime(item.sentAt));
+    sent.dataset.iso = item.sentAt ?? "";
+    const course = item.courseCode ? `${item.courseCode} · ${item.courseName ?? ""}` : "-";
+    head.append(el("strong", "", course), sent);
+    head.appendChild(tr(el("span", `badge ${item.status === "hidden" ? "hidden" : "visible"}`), item.status === "hidden" ? "cm.hidden" : "cm.visible"));
+    if (item.reportCount > 0) head.appendChild(tr(el("span", "badge pending"), "cm.reports", { count: item.reportCount }));
+    if (item.flaggedBy === "ai") {
+      const cat = item.category ?? "other";
+      head.appendChild(tr(el("span", "badge rejected"), "cm.flaggedAi", { category: t(`cm.cat.${cat}`) }));
+    }
+    card.appendChild(head);
+    card.appendChild(tr(el("div", "muted"), "cm.sender", { name: item.senderName ?? "-" }));
+    card.appendChild(el("p", "content", item.content ?? ""));
+    if (item.category === "self_harm") card.appendChild(tr(el("p", "inline-error"), "cm.cat.self_harm"));
+
+    const errorBox = el("div", "inline-error");
+    errorBox.setAttribute("role", "alert");
+    if (item.ownMessage) {
+      card.appendChild(tr(el("p", "muted"), "cm.own"));
+    } else {
+      const act = (action) => async () => {
+        errorBox.textContent = "";
+        try {
+          await call.reviewChannelMessage({ messageId: item.id, action });
+          await loadModeration();
+        } catch (err) {
+          console.error(err);
+          errorBox.textContent = errorText(err);
+        }
+      };
+      const actions = el("div", "actions");
+      if (item.status === "hidden") {
+        actions.append(button("cm.restore", act("restore"), "ok"));
+        actions.append(button("cm.keepHidden", act("hide"), "secondary"));
+      } else {
+        actions.append(button("cm.hide", act("hide"), "danger"), button("cm.keep", act("restore"), "secondary"));
+      }
+      card.appendChild(actions);
+    }
+    card.appendChild(errorBox);
+    cmListEl.appendChild(card);
+  }
+}
+
+async function loadModeration() {
+  try {
+    renderModeration((await call.listChannelModeration({})).data);
+  } catch (err) {
+    console.error(err);
+    cmListEl.replaceChildren();
+    cmMessageEl.hidden = false;
+    delete cmMessageEl.dataset.i18n;
+    cmMessageEl.className = "error";
+    cmMessageEl.textContent = t("dash.loadFailed", { message: errorText(err) });
+  }
+}
+
 async function main() {
   let config;
   if (useEmulator) {
@@ -402,7 +475,7 @@ async function main() {
     connectFunctionsEmulator(functions, "127.0.0.1", 5001);
     document.getElementById("mode").hidden = false;
   }
-  for (const name of ["listReviewQueue", "lockMessage", "decideMessage", "releaseLock", "saveAiSummary", "analyzeNegative", "summarizeMessage", "getMyProfile"]) {
+  for (const name of ["listReviewQueue", "lockMessage", "decideMessage", "releaseLock", "saveAiSummary", "analyzeNegative", "summarizeMessage", "getMyProfile", "listChannelModeration", "reviewChannelMessage"]) {
     call[name] = httpsCallable(functions, name);
   }
 
@@ -419,7 +492,10 @@ async function main() {
     document.getElementById("whoText").textContent = user.email ?? user.uid;
     // roles are read from the Backend on every load (never cached): lecturer or admin
     const roles = await enterPage({ page: "review-queue", getProfile: async () => (await call.getMyProfile({})).data, showMessage });
-    if (roles) loadQueue();
+    if (roles) {
+      loadQueue();
+      loadModeration();
+    }
   });
 }
 
