@@ -1,5 +1,8 @@
 # Detailed Design: คิวรออนุมัติและการซ่อนข้อความจากผู้รับ (ฟีเจอร์ 11)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> NFR-04 ของแชทแบบอนุมัติถูกแทนที่สำหรับห้องแชทรายวิชาด้วย NFR-11 ดู [[course-chat-security-audit|ฟีเจอร์ 41]] และ [[course-chat-send-and-prefilter|37]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#11. คิวรออนุมัติและการซ่อนข้อความจากผู้รับ|Feature List ข้อ 11]], [[../../user-journey#Journey: นักศึกษาผู้ส่งข้อความแนะนำแนวทางการเรียน|Journey ผู้ส่ง]], [[../../user-journey#Journey: อาจารย์/Admin ตรวจและอนุมัติข้อความ|Journey ผู้ตรวจ]], [[../api-spec|API Spec]] OP-15..OP-19, [[../db-spec#3.15 ChatMessage (ข้อความในห้องรวม)|DB Spec ChatMessage]], [[../architecture#4.7 นักศึกษาผู้รับอ่านห้องรวม|Architecture 4.7]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|FR-11, NFR-04]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/approval-queue-visibility|approval-queue-visibility]]

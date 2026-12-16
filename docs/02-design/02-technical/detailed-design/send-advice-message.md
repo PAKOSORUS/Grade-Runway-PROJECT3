@@ -1,5 +1,8 @@
 # Detailed Design: ส่งข้อความแนะนำแนวทางการเรียน (ฟีเจอร์ 10)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> แชทแบบอนุมัติก่อนแสดงนี้ถูกแทนที่ในหน้าเว็บด้วย [[course-chat-send-and-prefilter|ฟีเจอร์ 37]] และ [[course-chat-ai-moderation|38]] (ส่งแล้วเห็นทันที ตรวจหลังส่ง) ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#10. ส่งข้อความแนะนำแนวทางการเรียน|Feature List ข้อ 10]], [[../../user-journey#Journey: นักศึกษาผู้ส่งข้อความแนะนำแนวทางการเรียน|Journey ผู้ส่ง]], [[../api-spec|API Spec]] OP-14, OP-15, [[../db-spec#3.15 ChatMessage (ข้อความในห้องรวม)|DB Spec ChatMessage]], [[../architecture#4.4 นักศึกษาผู้ส่งข้อความ และการส่งใหม่หลังถูกปฏิเสธ|Architecture 4.4]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|FR-10, FR-16]], [[../../../01-requirements/01-spec/20261017-01-user-role-advisor-eligibility-management|FR-27]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/send-advice-message|send-advice-message]]

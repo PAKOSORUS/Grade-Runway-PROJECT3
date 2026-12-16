@@ -1,5 +1,8 @@
 # Detailed Design: ปฏิเสธคำตัดสินเมื่อผู้ตัดสินไม่ได้ถือล็อกที่ยังใช้ได้ (ฟีเจอร์ 22)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> ห้องแชทรายวิชาไม่มีล็อก จึงไม่มีการปฏิเสธคำตัดสินเพราะล็อก ดู [[course-chat-reviewer-hide-restore|ฟีเจอร์ 40]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#22. ปฏิเสธคำตัดสินเมื่อผู้ตัดสินไม่ได้ถือล็อกที่ยังใช้ได้|Feature List ข้อ 22]], [[../../user-journey#Journey: อาจารย์/Admin ตรวจและอนุมัติข้อความ|Journey ผู้ตรวจ]], [[../../user-journey#Journey: อาจารย์/Admin ปลดล็อกข้อความที่ผู้ตรวจค้างด้วยมือ|Journey ปลดล็อกด้วยมือ]], [[../api-spec|API Spec]] OP-20, OP-22, OP-13, OP-26, [[../db-spec|DB Spec]], [[../architecture#4.5 อาจารย์/Admin ตรวจและตัดสินข้อความ (รวมกรณีไม่ถือล็อกที่ใช้ได้)|Architecture 4.5]], [[../architecture#4.6 ปลดล็อกข้อความที่ผู้ตรวจค้าง (อัตโนมัติและด้วยมือ)|Architecture 4.6]]
 FR/NFR: [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-24]] (สอดคล้อง NFR-04, NFR-05)
 Test case: [[../../../03-testing/01-test-plan/test-cases/reject-decision-without-valid-lock|reject-decision-without-valid-lock]]

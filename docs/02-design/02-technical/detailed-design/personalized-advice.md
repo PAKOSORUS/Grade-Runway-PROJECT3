@@ -1,5 +1,8 @@
 # Detailed Design: คำแนะนำการเรียนเฉพาะบุคคล (ฟีเจอร์ 5)
 
+> [!note] ปรับ 20261216
+> ป้ายข้อมูลไม่ทันสมัยจากซิงก์ล้มเหลว (FR-19/FR-23) เป็นอนาคต / นอกขอบเขต demo ใน demo "รอข้อมูล" คือค่าเริ่มต้นก่อนนำเข้าไฟล์ครั้งแรก
+
 ที่มา: [[../../feature-list#5. คำแนะนำการเรียนเฉพาะบุคคล|Feature List ข้อ 5]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../api-spec|API Spec]] OP-07, OP-09, OP-10, [[../db-spec#3.12 Recommendation (คำแนะนำเฉพาะบุคคล)|DB Spec Recommendation]], [[../architecture#4.2 ผู้เรียนรับแจ้งเตือน ดูแดชบอร์ด คำแนะนำ และประวัติ|Architecture 4.2]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-05]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/personalized-advice|personalized-advice]]

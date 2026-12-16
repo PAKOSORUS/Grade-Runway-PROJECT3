@@ -1,5 +1,8 @@
 # Detailed Design: แดชบอร์ดสถานการณ์การเรียนของผู้เรียน (ฟีเจอร์ 6)
 
+> [!note] ปรับ 20261216
+> ป้ายข้อมูลไม่ทันสมัยจากซิงก์ล้มเหลว (FR-19/FR-23) เป็นอนาคต / นอกขอบเขต demo ใน demo "รอข้อมูล" คือค่าเริ่มต้นก่อนนำเข้าไฟล์ครั้งแรก จำนวนแจ้งเตือนที่ยังไม่อ่านและศูนย์แจ้งเตือนดู [[notification-center|ฟีเจอร์ 34]]
+
 ที่มา: [[../../feature-list#6. แดชบอร์ดสถานการณ์การเรียนของผู้เรียน|Feature List ข้อ 6]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../api-spec|API Spec]] OP-09, [[../db-spec|DB Spec]], [[../architecture#4.2 ผู้เรียนรับแจ้งเตือน ดูแดชบอร์ด คำแนะนำ และประวัติ|Architecture 4.2]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-06, NFR-01, NFR-02]], [[../../../01-requirements/01-spec/20261016-01-sync-failure-handling|FR-19]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-23]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/student-dashboard|student-dashboard]]

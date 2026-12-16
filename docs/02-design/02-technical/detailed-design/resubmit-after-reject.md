@@ -1,5 +1,8 @@
 # Detailed Design: ส่งข้อความใหม่หลังถูกปฏิเสธ (ฟีเจอร์ 21)
 
+> [!warning] สถานะ: ไม่มีผู้ส่งเข้าคิวนี้จากหน้าเว็บปัจจุบัน (หน้าตรวจและโค้ดหลังบ้านยังอยู่) / ห้องแชทรายวิชาใช้แทนที่หน้าเว็บ (ปรับ 20261216 ย้ายเอกสารไป `00-archived/` เมื่อลบโค้ดจริง)
+> ห้องแชทรายวิชาไม่มีสถานะถูกปฏิเสธ ผู้ส่งส่งข้อความใหม่ได้ตามปกติ (ตัวกรองคำหยาบและการตรวจหลังส่งใช้กับทุกข้อความ) ดู [[course-chat-send-and-prefilter|ฟีเจอร์ 37]] และ [[course-chat-ai-moderation|38]] ยังเก็บการออกแบบเดิมไว้ ไม่ลบ
+
 ที่มา: [[../../feature-list#21. ส่งข้อความใหม่หลังถูกปฏิเสธ|Feature List ข้อ 21]], [[../../user-journey#Journey: นักศึกษาผู้ส่งข้อความแนะนำแนวทางการเรียน|Journey ผู้ส่ง]], [[../api-spec|API Spec]] OP-16 (ERR-RESUBMIT-IN-PROGRESS), OP-17, OP-19, OP-26, [[../db-spec#3.15 ChatMessage (ข้อความในห้องรวม)|DB Spec ChatMessage]], [[../architecture#4.4 นักศึกษาผู้ส่งข้อความ และการส่งใหม่หลังถูกปฏิเสธ|Architecture 4.4]]
 FR/NFR: [[../../../01-requirements/01-spec/20261016-02-peer-chat-recipients-lock-resubmit|FR-22]], [[../../../01-requirements/01-spec/20261014-02-peer-advice-chat|NFR-05, FR-16]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/resubmit-after-reject|resubmit-after-reject]]

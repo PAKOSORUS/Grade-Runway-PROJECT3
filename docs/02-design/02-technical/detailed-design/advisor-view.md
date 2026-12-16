@@ -1,5 +1,8 @@
 # Detailed Design: มุมมองครู/อาจารย์ที่ปรึกษา (ฟีเจอร์ 7)
 
+> [!note] ปรับ 20261216
+> ป้ายข้อมูลไม่ทันสมัยจากซิงก์ล้มเหลว (FR-19/FR-23) เป็นอนาคต / นอกขอบเขต demo ใน demo "รอข้อมูล" คือค่าเริ่มต้นก่อนนำเข้าไฟล์ครั้งแรก ครูที่ปรึกษาไม่เห็นรายวิชา/กำหนดการที่นักศึกษากรอกเอง (NFR-10 [[data-privacy]])
+
 ที่มา: [[../../feature-list#7. มุมมองครู/อาจารย์ที่ปรึกษา|Feature List ข้อ 7]], [[../../user-journey#Journey: ครู/อาจารย์ที่ปรึกษาติดตามผู้เรียนในความดูแล|Journey ครู/อาจารย์ที่ปรึกษา]], [[../api-spec|API Spec]] OP-11, OP-12, [[../db-spec#3.3 AdvisorAssignment (ความสัมพันธ์ครู-ผู้เรียนในความดูแล)|DB Spec AdvisorAssignment]], [[../architecture#4.3 ครู/อาจารย์ที่ปรึกษาติดตามผู้เรียนในความดูแล|Architecture 4.3]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-07, NFR-01, NFR-02]], [[../../../01-requirements/01-spec/20261017-01-user-role-advisor-eligibility-management|FR-26]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/advisor-view|advisor-view]]

@@ -1,5 +1,8 @@
 # Detailed Design: จัดการซิงก์ล้มเหลว ป้ายข้อมูลไม่ทันสมัย และป้ายรอข้อมูล (ฟีเจอร์ 18)
 
+> [!warning] สถานะ: อนาคต / นอกขอบเขต demo (ปรับ 20261216)
+> พฤติกรรมของ FR-19 / FR-23 (ซิงก์ล้มเหลว ป้ายข้อมูลไม่ทันสมัย) ผูกกับการซิงก์อัตโนมัติ (FR-01) ที่อยู่นอกขอบเขต demo เก็บไว้สำหรับอนาคต ไม่ลบ ใน demo การนำเข้าไฟล์ ([[learning-data-file-import]]) ที่ล้มเหลวไม่ทำให้ข้อมูลเดิมถูกแทนที่
+
 ที่มา: [[../../feature-list#18. จัดการซิงก์ล้มเหลว ป้ายข้อมูลไม่ทันสมัย และป้ายรอข้อมูล|Feature List ข้อ 18]], [[../../user-journey#Journey: ผู้ดูแลระบบตั้งค่าการเชื่อมต่อและ threshold|Journey ผู้ดูแลระบบ]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../api-spec|API Spec]] OP-05, OP-06, OP-07, OP-09, OP-13, [[../db-spec#3.8 SyncState (สถานะข้อมูลปัจจุบัน)|DB Spec SyncState]], [[../architecture#4.1 ซิงก์ข้อมูล ประเมินความเสี่ยง และตั้งค่า threshold|Architecture 4.1]]
 FR/NFR: [[../../../01-requirements/01-spec/20261016-01-sync-failure-handling|FR-19]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-23]] (ใช้ซ้ำโดย [[../../../01-requirements/01-spec/20261215-02-learning-data-file-import|FR-36]] ในช่องทางนำเข้าไฟล์ ดู [[learning-data-file-import|ฟีเจอร์ 30]])
 Test case: [[../../../03-testing/01-test-plan/test-cases/sync-failure-handling|sync-failure-handling]]

@@ -1,5 +1,8 @@
 # Detailed Design: ประวัติการแจ้งเตือนและคำแนะนำ (ฟีเจอร์ 8)
 
+> [!note] ปรับ 20261216: ประวัติแจ้งเตือนใน demo = ในแอปเท่านั้น
+> ประวัติการแจ้งเตือนในแอป (รายการ ยังไม่อ่าน/อ่านแล้ว) อยู่ที่ [[notification-center|ฟีเจอร์ 34]] ส่วนประวัติการส่งทางอีเมลเป็นอนาคต / นอกขอบเขต demo
+
 ที่มา: [[../../feature-list#8. ประวัติการแจ้งเตือนและคำแนะนำ|Feature List ข้อ 8]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../../user-journey#Journey: ครู/อาจารย์ที่ปรึกษาติดตามผู้เรียนในความดูแล|Journey ครู]], [[../api-spec|API Spec]] OP-10, [[../db-spec|DB Spec]], [[../architecture#4.2 ผู้เรียนรับแจ้งเตือน ดูแดชบอร์ด คำแนะนำ และประวัติ|Architecture 4.2]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-09, NFR-01]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/alert-history|alert-history]]

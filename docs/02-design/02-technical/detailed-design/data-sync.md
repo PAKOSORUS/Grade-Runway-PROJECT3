@@ -1,5 +1,8 @@
 # Detailed Design: เชื่อมต่อและซิงก์ข้อมูลจากระบบเดิม (ฟีเจอร์ 1)
 
+> [!warning] สถานะ: อนาคต / นอกขอบเขต demo (ปรับ 20261216)
+> ฟีเจอร์นี้ (FR-01 ซิงก์อัตโนมัติจากระบบเดิม) ไม่อยู่ในขอบเขต demo ปัจจุบัน ใช้การนำเข้าไฟล์ผ่าน [[learning-data-file-import]] เป็นเส้นทางหลักแทน (ไม่มีตัวตั้งเวลาซิงก์) เก็บการออกแบบไว้สำหรับอนาคต ไม่ลบ
+
 ที่มา: [[../../feature-list#1. เชื่อมต่อและซิงก์ข้อมูลจากระบบเดิม|Feature List ข้อ 1]], [[../../user-journey#Journey: ผู้ดูแลระบบตั้งค่าการเชื่อมต่อและ threshold|Journey ผู้ดูแลระบบ]], [[../api-spec|API Spec]] (กลุ่ม A), [[../db-spec|DB Spec]], [[../architecture#4.1 ซิงก์ข้อมูล ประเมินความเสี่ยง และตั้งค่า threshold|Architecture 4.1]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-01, NFR-03]], NFR-07 (audit การตั้งค่า)
 Test case: [[../../../03-testing/01-test-plan/test-cases/data-sync|data-sync]]

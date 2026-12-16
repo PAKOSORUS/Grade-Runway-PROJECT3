@@ -1,5 +1,8 @@
 # Detailed Design: วิเคราะห์แนวโน้มและประเมินความเสี่ยง (ฟีเจอร์ 2)
 
+> [!note] ปรับ 20261216
+> ส่วนที่อิงสถานะซิงก์ล้มเหลว/ป้ายข้อมูลไม่ทันสมัย (FR-19/FR-23) เป็นอนาคต / นอกขอบเขต demo ใน demo สถานะ "รอข้อมูล" คือค่าเริ่มต้นก่อนมีการนำเข้าไฟล์ครั้งแรก ([[learning-data-file-import]]) การประเมินไม่อ่านรายวิชาที่นักศึกษากรอกเอง (NFR-10)
+
 ที่มา: [[../../feature-list#2. วิเคราะห์แนวโน้มและประเมินความเสี่ยง|Feature List ข้อ 2]], [[../../user-journey#Journey: ผู้เรียนรับแจ้งเตือนความเสี่ยงและคำแนะนำ|Journey ผู้เรียน]], [[../api-spec|API Spec]] OP-07, [[../db-spec|DB Spec]], [[../architecture#4.1 ซิงก์ข้อมูล ประเมินความเสี่ยง และตั้งค่า threshold|Architecture 4.1]]
 FR/NFR: [[../../../01-requirements/01-spec/20261014-01-student-risk-alert|FR-02, FR-03, NFR-02]], [[../../../01-requirements/01-spec/20261016-03-first-sync-failure-and-expired-lock-decision|FR-23]]
 Test case: [[../../../03-testing/01-test-plan/test-cases/risk-assessment|risk-assessment]]
